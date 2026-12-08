@@ -32,7 +32,8 @@
     "browsePh": "Choisis des mondes d'un centre de données…",
     "browseOpt": "Mondes de {dc}",
     "worldPh": "Mondes de {dc}",
-    "needOne": "Choisis au moins une région, un centre de données ou un monde."
+    "needOne": "Choisis au moins une région, un centre de données ou un monde.",
+    "later": "Amérique du Nord, Europe et Océanie : bientôt disponibles."
   },
   "what": {
     "title": "**Quelles alertes ?**",

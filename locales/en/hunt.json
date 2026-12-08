@@ -32,7 +32,8 @@
     "browsePh": "Pick single worlds from a data center…",
     "browseOpt": "Worlds on {dc}",
     "worldPh": "Worlds on {dc}",
-    "needOne": "Pick at least one region, data center or world."
+    "needOne": "Pick at least one region, data center or world.",
+    "later": "North America, Europe and Oceania: coming later."
   },
   "what": {
     "title": "**What to ping?**",

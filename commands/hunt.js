@@ -44,7 +44,18 @@ function kindsText(lang, kinds, expansions, fates) {
         return text;
     }).join(' + ');
 }
-function areaText(lang, s) {
+// Only regions that are open (utils/hunt.js OPEN_REGIONS), and their data centers / worlds; old closed picks are left out
+function openPicks(s) {
+    const a = hunt.areas();
+    const inOpen = x => Boolean(x && hunt.isOpenRegion(x.region));
+    return {
+        regions: (s.regions || []).filter(c => hunt.isOpenRegion(c)),
+        datacenters: (s.datacenters || []).filter(d => inOpen(a.dcIndex.get(String(d).toLowerCase()))),
+        worlds: (s.worlds || []).filter(w => inOpen(a.worldIndex.get(String(w).toLowerCase())))
+    };
+}
+function areaText(lang, all) {
+    const s = openPicks(all);
     const parts = [];
     if (s.regions.length) parts.push(s.regions.map(c => t(lang, 'hunt.regions.' + c)).join(', '));
     if (s.datacenters.length) parts.push(s.datacenters.join(', '));
@@ -98,11 +109,14 @@ function areaScreen(lang, s, notice) {
     lines.push(t(lang, 'hunt.area.regions', { list: list(lang, s.regions.map(c => t(lang, 'hunt.regions.' + c))) }));
     lines.push(t(lang, 'hunt.area.dcs', { list: list(lang, s.datacenters) }));
     lines.push(t(lang, 'hunt.area.worlds', { list: list(lang, s.worlds) }));
+    lines.push(t(lang, 'hunt.area.later'));
 
+    // Discord menus cannot grey options out: closed regions (and their data centers / worlds) are not listed
+    const openRegions = a.regions.filter(r => hunt.isOpenRegion(r.code));
     const regionMenu = new StringSelectMenuBuilder().setCustomId(id(s, 'region')).setPlaceholder(t(lang, 'hunt.area.regionPh'))
-        .setMinValues(0).setMaxValues(a.regions.length)
-        .addOptions(a.regions.map(r => ({ label: t(lang, 'hunt.regions.' + r.code), value: r.code, default: s.regions.includes(r.code) })));
-    const allDcs = a.regions.flatMap(r => r.dcs.map(d => ({ dc: d.name, region: r.code })));
+        .setMinValues(0).setMaxValues(openRegions.length)
+        .addOptions(openRegions.map(r => ({ label: t(lang, 'hunt.regions.' + r.code), value: r.code, default: s.regions.includes(r.code) })));
+    const allDcs = openRegions.flatMap(r => r.dcs.map(d => ({ dc: d.name, region: r.code })));
     const dcMenu = new StringSelectMenuBuilder().setCustomId(id(s, 'dc')).setPlaceholder(t(lang, 'hunt.area.dcPh'))
         .setMinValues(0).setMaxValues(Math.min(allDcs.length, 25))
         .addOptions(allDcs.slice(0, 25).map(d => ({ label: d.dc, value: d.dc, description: t(lang, 'hunt.regions.' + d.region), default: s.datacenters.includes(d.dc) })));
@@ -115,7 +129,7 @@ function areaScreen(lang, s, notice) {
         new ActionRowBuilder().addComponents(browseMenu)
     ];
     const browse = s.browseDc && a.dcIndex.get(s.browseDc.toLowerCase());
-    if (browse) {
+    if (browse && hunt.isOpenRegion(browse.region)) {
         rows.push(new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder().setCustomId(id(s, 'world')).setPlaceholder(t(lang, 'hunt.area.worldPh', { dc: browse.dc }))
                 .setMinValues(0).setMaxValues(Math.min(browse.worlds.length, 25))
@@ -207,9 +221,10 @@ function loadScope(s, scope) {
     s.scope = scope;
     const me = s.current.me, server = s.current.server;
     const from = scope === 'server' ? server : (me || (scope === 'both' ? server : null));
-    s.regions = from ? from.regions.slice() : [];
-    s.datacenters = from ? from.datacenters.slice() : [];
-    s.worlds = from ? from.worlds.slice() : [];
+    const open = from ? openPicks(from) : { regions: [], datacenters: [], worlds: [] }; // old closed picks are dropped
+    s.regions = open.regions;
+    s.datacenters = open.datacenters;
+    s.worlds = open.worlds;
     s.kinds = from && from.kinds.length ? from.kinds.slice() : hunt.KINDS.slice();
     s.expansions = from && from.expansions && from.expansions.length ? from.expansions.slice() : ['all'];
     s.fates = from && from.fates && from.fates.length ? from.fates.slice() : ['all'];
@@ -279,18 +294,20 @@ async function handleInteraction(interaction) {
             sessions.delete(interaction.user.id);
             return interaction.update({ content: t(lang, 'hunt.cancelled'), components: [] });
         case 'region':
-            s.regions = interaction.values.filter(v => hunt.REGION_CODES.includes(v));
+            s.regions = interaction.values.filter(v => hunt.REGION_CODES.includes(v) && hunt.isOpenRegion(v));
             return interaction.update(areaScreen(lang, s));
         case 'dc':
-            s.datacenters = interaction.values.filter(v => a.dcIndex.has(String(v).toLowerCase()));
+            s.datacenters = interaction.values.filter(v => a.dcIndex.has(String(v).toLowerCase()) && hunt.isOpenRegion(a.dcIndex.get(String(v).toLowerCase()).region));
             return interaction.update(areaScreen(lang, s));
-        case 'browse':
-            s.browseDc = a.dcIndex.has(String(interaction.values[0]).toLowerCase()) ? a.dcIndex.get(String(interaction.values[0]).toLowerCase()).dc : null;
+        case 'browse': {
+            const picked = a.dcIndex.get(String(interaction.values[0]).toLowerCase());
+            s.browseDc = picked && hunt.isOpenRegion(picked.region) ? picked.dc : null;
             return interaction.update(areaScreen(lang, s));
+        }
         case 'world': {
             // the menu shows one data center's worlds: picks from the other data centers are kept
             const dc = s.browseDc && a.dcIndex.get(s.browseDc.toLowerCase());
-            if (!dc) return interaction.update(areaScreen(lang, s));
+            if (!dc || !hunt.isOpenRegion(dc.region)) return interaction.update(areaScreen(lang, s));
             const others = s.worlds.filter(w => !dc.worlds.includes(w));
             const picked = dc.worlds.filter(w => interaction.values.includes(w));
             s.worlds = others.concat(picked);

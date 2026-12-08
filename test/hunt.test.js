@@ -257,7 +257,7 @@ test('Just me: regions, data centers and worlds (one data center at a time, othe
     s = await click(i, s, 'next');
     assert.ok(s.content.startsWith(t('en', 'hunt.area.needOne')), 'needs at least one area');
     s = await click(i, s, 'region', ['JP']);
-    s = await click(i, s, 'dc', ['Aether']);
+    s = await click(i, s, 'dc', ['Meteor']);
     s = await click(i, s, 'browse', ['Mana']);
     assert.equal(s.components.length, 5);
     for (const row of s.components) for (const c of row.items) if (c.items.length) assert.ok(c.items.length <= 25, 'max 25 options');
@@ -281,7 +281,7 @@ test('Just me: regions, data centers and worlds (one data center at a time, othe
     const row = db.users.get('u1');
     assert.equal(row.enabled, 1);
     assert.deepEqual(JSON.parse(row.regions), ['JP']);
-    assert.deepEqual(JSON.parse(row.datacenters), ['Aether']);
+    assert.deepEqual(JSON.parse(row.datacenters), ['Meteor']);
     assert.deepEqual(JSON.parse(row.worlds).sort(), ['Alexander', 'Anima']);
     assert.deepEqual(JSON.parse(row.kinds), ['S']);
     assert.deepEqual(JSON.parse(row.expansions), ['all'], 'expansions: All by default');
@@ -319,7 +319,7 @@ test('the @everyone role is not used as ping role; bot without access to the cha
     resetAll();
     const { i, screen } = await open({ manage: true, botCan: false });
     let s = await click(i, screen, 'server');
-    s = await click(i, s, 'region', ['NA']);
+    s = await click(i, s, 'region', ['JP']);
     s = await click(i, s, 'next');
     s = await click(i, s, 'post');
     s = await click(i, s, 'role', ['g1']);
@@ -333,25 +333,25 @@ test('Both saves the same choices to personal and server; /hunt again shows them
     resetAll();
     let { i, screen } = await open({ manage: true });
     let s = await click(i, screen, 'both');
-    s = await click(i, s, 'region', ['EU']);
+    s = await click(i, s, 'region', ['JP']);
     s = await click(i, s, 'next');
     s = await click(i, s, 'post');
     s = await click(i, s, 'save');
     assert.ok(s.content.includes(t('en', 'hunt.saved.me')) && s.content.includes(t('en', 'hunt.saved.server', { channelId: 'c-here' })));
-    assert.deepEqual(JSON.parse(db.users.get('u1').regions), ['EU']);
-    assert.deepEqual(JSON.parse(db.guilds.get('g1').regions), ['EU']);
+    assert.deepEqual(JSON.parse(db.users.get('u1').regions), ['JP']);
+    assert.deepEqual(JSON.parse(db.guilds.get('g1').regions), ['JP']);
 
     ({ i, screen } = await open({ manage: true }));
-    assert.match(screen.content, /\*\*Just me:\*\* S ranks \+ Boss FATEs · Europe \(EU\)/);
-    assert.match(screen.content, /\*\*This server:\*\* S ranks \+ Boss FATEs · Europe \(EU\) · <#c-here>/);
+    assert.match(screen.content, /\*\*Just me:\*\* S ranks \+ Boss FATEs · Japan \(JP\)/);
+    assert.match(screen.content, /\*\*This server:\*\* S ranks \+ Boss FATEs · Japan \(JP\) · <#c-here>/);
     s = await click(i, screen, 'me');
-    assert.deepEqual(component(s, 'region').items.filter(o => o.default).map(o => o.value), ['EU'], 'edit starts from the saved choices');
+    assert.deepEqual(component(s, 'region').items.filter(o => o.default).map(o => o.value), ['JP'], 'edit starts from the saved choices');
     s = await click(i, s, 'start');
     s = await click(i, s, 'off');
     s = await click(i, s, 'offme');
     assert.equal(s.content, t('en', 'hunt.offDone.me'));
     assert.equal(db.users.get('u1').enabled, 0);
-    assert.equal(db.users.get('u1').regions, '["EU"]', 'choices kept');
+    assert.equal(db.users.get('u1').regions, '["JP"]', 'choices kept');
     assert.equal(db.guilds.get('g1').enabled, 1, 'server still on');
 
     // a member without Manage Server cannot turn the server part off
@@ -398,8 +398,8 @@ test('matching: world, data center, region, kind (S covers SS), off', () => {
     assert.ok(!hunt.matches(S({ regions: ['NA'] }), spawn()));
     assert.ok(!hunt.matches(S({ worlds: ['Titan'], datacenters: ['Gaia'] }), spawn()));
     assert.ok(hunt.matches(S({ worlds: ['anima'] }), spawn()), 'case does not matter');
-    assert.ok(hunt.matches(S({ regions: ['NA'] }), spawn({ worldName: 'Cactuar', dataCenter: 'Aether', region: 'North America' })));
-    assert.ok(hunt.matches(S({ regions: ['OCE'] }), spawn({ worldName: 'Bismarck', dataCenter: undefined, region: undefined })), 'region / DC from datacenter.json');
+    assert.ok(hunt.matches(S({ regions: ['JP'] }), spawn({ worldName: 'Bahamut', dataCenter: 'Gaia', region: 'Japan' })));
+    assert.ok(hunt.matches(S({ datacenters: ['Gaia'] }), spawn({ worldName: 'Bahamut', dataCenter: undefined, region: undefined })), 'region / DC from datacenter.json');
     assert.ok(hunt.matches(S({ kinds: ['S'], worlds: ['Anima'] }), spawn({ kind: 'SS' })), 'S ranks setting covers SS');
     assert.ok(!hunt.matches(S({ kinds: ['S'], worlds: ['Anima'] }), spawn({ kind: 'FATE' })));
     assert.ok(hunt.matches(S({ kinds: ['FATE'], worlds: ['Anima'] }), spawn({ kind: 'FATE' })));
@@ -677,10 +677,10 @@ test('saving without filters (older caller) keeps the saved ones; a new row gets
     await hunt.saveUser('u9', { regions: ['JP'], kinds: ['S'] });
     assert.equal(db.users.get('u9').expansions, '["all"]');
     await hunt.saveUser('u9', { regions: ['JP'], kinds: ['S'], expansions: ['4.0'], fates: [] });
-    await hunt.saveUser('u9', { regions: ['NA'], kinds: ['S'] });
+    await hunt.saveUser('u9', { datacenters: ['Mana'], kinds: ['S'] });
     assert.equal(db.users.get('u9').expansions, '["4.0"]');
     assert.equal(db.users.get('u9').fates, '[]');
-    assert.equal(db.users.get('u9').regions, '["NA"]');
+    assert.equal(db.users.get('u9').datacenters, '["Mana"]');
     const sql = db.sql.filter(q => q.startsWith('INSERT INTO hunt_user_settings'));
     assert.ok(sql[1].includes('expansions = VALUES(expansions)') && !sql[2].includes('expansions = VALUES'));
 });
@@ -801,6 +801,100 @@ test('feed: missing module -> not started; login missing -> not started; with lo
         if (oldP === undefined) delete process.env.HUNT_PASSWORD; else process.env.HUNT_PASSWORD = oldP;
         hunt.setFeedRunning(false);
     }
+});
+
+// ---------- only Japan for now (North America, Europe and Oceania: coming later) ----------
+test('open regions: only JP for now, one line in utils/hunt.js', () => {
+    assert.deepEqual(hunt.OPEN_REGIONS, ['JP']);
+    assert.match(fs.readFileSync(path.join(ROOT, 'utils', 'hunt.js'), 'utf8'), /const OPEN_REGIONS = \['JP'\];/);
+    assert.ok(hunt.isOpenRegion('JP'));
+    for (const c of ['NA', 'EU', 'OCE']) assert.ok(!hunt.isOpenRegion(c));
+});
+
+test('screen 2: closed regions, their data centers and worlds are not listed; the coming-later note is shown (4 languages)', async () => {
+    const texts = {
+        en: 'North America, Europe and Oceania: coming later.',
+        fr: 'Amérique du Nord, Europe et Océanie : bientôt disponibles.',
+        de: 'Nordamerika, Europa und Ozeanien: folgen später.',
+        ja: '北米・ヨーロッパ・オセアニア：今後対応予定。'
+    };
+    for (const l of ['en', 'fr', 'de', 'ja']) {
+        resetAll();
+        lang.v = l;
+        assert.equal(t(l, 'hunt.area.later'), texts[l]);
+        const { i, screen } = await open();
+        let s = await click(i, screen, 'me');
+        const textLines = s.content.split('\n');
+        assert.equal(textLines[textLines.length - 1], texts[l], 'note is the last line of the screen text');
+        assert.deepEqual(component(s, 'region').items.map(o => o.value), ['JP']);
+        assert.equal(component(s, 'region').set.setMaxValues, 1);
+        assert.deepEqual(component(s, 'dc').items.map(o => o.value), ['Elemental', 'Gaia', 'Mana', 'Meteor']);
+        assert.deepEqual(component(s, 'browse').items.map(o => o.value), ['Elemental', 'Gaia', 'Mana', 'Meteor']);
+        // stale / forged values of closed regions are not taken
+        s = await click(i, s, 'region', ['NA', 'JP', 'EU']);
+        s = await click(i, s, 'dc', ['Aether', 'Mana', 'Chaos']);
+        s = await click(i, s, 'browse', ['Light']);
+        assert.equal(idOf(s, 'world'), null, 'no world menu for a closed data center');
+        const sess = cmd._sessions.get('u1');
+        assert.deepEqual(sess.regions, ['JP']);
+        assert.deepEqual(sess.datacenters, ['Mana']);
+    }
+});
+
+test('closed picks are dropped on save; needOne counts open picks only; summaries show open picks only', async () => {
+    resetAll();
+    // an old row (before only-Japan) with closed and open picks
+    db.users.set('u1', { user_id: 'u1', enabled: 1, regions: '["NA","JP"]', datacenters: '["Aether","Chaos"]', worlds: '["Bismarck","Anima"]', kinds: '["S"]', expansions: '["all"]', fates: '[]' });
+    let { i, screen } = await open();
+    assert.match(screen.content, /\*\*Just me:\*\* S ranks · Japan \(JP\) · Anima$/m, 'summary: open picks only');
+    let s = await click(i, screen, 'me');
+    assert.match(s.content, /Regions: Japan \(JP\)\nData centers: —\nWorlds: Anima\n/);
+    assert.deepEqual(component(s, 'region').items.filter(o => o.default).map(o => o.value), ['JP']);
+    s = await click(i, s, 'next');
+    s = await click(i, s, 'save');
+    assert.match(s.content, /S ranks · Japan \(JP\) · Anima$/m, 'save summary: open picks only');
+    const row = db.users.get('u1');
+    assert.equal(row.regions, '["JP"]');
+    assert.equal(row.datacenters, '[]');
+    assert.equal(row.worlds, '["Anima"]');
+
+    // only closed picks saved: shown as nothing, and Next asks for at least one
+    resetAll();
+    db.users.set('u1', { user_id: 'u1', enabled: 1, regions: '["EU"]', datacenters: '["Materia"]', worlds: '["Cactuar"]', kinds: '["S","FATE"]', expansions: '["all"]', fates: '["all"]' });
+    ({ i, screen } = await open());
+    assert.match(screen.content, /\*\*Just me:\*\* S ranks \+ Boss FATEs · —$/m);
+    s = await click(i, screen, 'me');
+    s = await click(i, s, 'next');
+    assert.ok(s.content.startsWith(t('en', 'hunt.area.needOne')), 'closed picks do not count');
+    assert.equal(db.users.get('u1').regions, '["EU"]', 'the row is not rewritten until a save');
+
+    // direct saves (user and server) drop closed values too
+    await hunt.saveUser('u5', { regions: ['NA', 'JP', 'OCE'], datacenters: ['Primal', 'Gaia'], worlds: ['Ragnarok', 'Behemoth', 'Ifrit'], kinds: ['S'] });
+    assert.equal(db.users.get('u5').regions, '["JP"]');
+    assert.equal(db.users.get('u5').datacenters, '["Gaia"]');
+    assert.equal(db.users.get('u5').worlds, '["Ifrit"]');
+    await hunt.saveGuild('g5', { regions: ['EU'], datacenters: ['Dynamis'], worlds: ['Ravana', 'Unicorn'], kinds: ['FATE'], channelId: 'c-hunt' }, 'u1');
+    assert.equal(db.guilds.get('g5').regions, '[]');
+    assert.equal(db.guilds.get('g5').datacenters, '[]');
+    assert.equal(db.guilds.get('g5').worlds, '["Unicorn"]');
+});
+
+test('a report from a closed (or unknown) region never pings, whatever old settings say', async () => {
+    const na = { worldName: 'Cactuar', dataCenter: 'Aether', region: 'North America' };
+    assert.ok(!hunt.matches(S({ regions: ['NA'] }), spawn(na)));
+    assert.ok(!hunt.matches(S({ datacenters: ['Aether'] }), spawn(na)));
+    assert.ok(!hunt.matches(S({ worlds: ['Cactuar'] }), spawn(na)));
+    assert.ok(!hunt.matches(S({ regions: ['OCE'] }), spawn({ worldName: 'Bismarck', dataCenter: undefined, region: undefined })), 'region from datacenter.json');
+    assert.ok(!hunt.matches(S({ worlds: ['Nowhere'], datacenters: ['Mana'] }), spawn({ worldName: 'Nowhere', dataCenter: 'Mana', region: undefined })), 'unknown region = closed');
+    assert.ok(!hunt.matches(S({ regions: ['JP'] }), spawn({ worldName: 'Anima', dataCenter: 'Mana', region: 'Europe' })), 'the feed says a closed region');
+
+    resetAll();
+    db.users.set('old', { user_id: 'old', enabled: 1, regions: '["NA","EU","OCE"]', datacenters: '["Aether"]', worlds: '["Cactuar","Bismarck"]', kinds: '["S","FATE"]' });
+    db.guilds.set('g1', { guild_id: 'g1', enabled: 1, channel_id: 'c-hunt', role_id: null, regions: '["NA"]', datacenters: '[]', worlds: '["Cactuar"]', kinds: '["S","FATE"]' });
+    await hunt.onReport(spawn({ id: 'leucrotta|cactuar|0', ...na }));
+    await hunt.onReport(spawn({ id: 'leucrotta|bismarck|0', worldName: 'Bismarck', dataCenter: 'Materia', region: 'Oceania' }));
+    assert.equal(discord.messages.size, 0);
+    assert.equal(db.sent.length, 0);
 });
 
 test('the hunt source is never named in the public files', () => {

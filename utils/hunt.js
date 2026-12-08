@@ -13,6 +13,9 @@ const FORGET_MS = 6 * 60 * 60 * 1000;   // a report with no news for 6 hours is 
 const CLEANUP_EVERY_MS = 10 * 60 * 1000;
 const KINDS = ['S', 'FATE'];            // setting values: 'S' covers S and SS ranks, 'FATE' covers boss FATEs
 const REGION_CODES = ['NA', 'EU', 'OCE', 'JP'];
+// Regions hunt pings work for now; the others are shown as coming later. Re-opening one = add its code here.
+const OPEN_REGIONS = ['JP'];
+function isOpenRegion(code) { return OPEN_REGIONS.includes(code); }
 const FEED_REGIONS = { 'north america': 'NA', 'europe': 'EU', 'oceania': 'OCE', 'japan': 'JP' };
 // S rank expansion filter: 8.0 can be picked from 2027-02-19 00:00 JST by itself (no deploy needed)
 const EXPANSIONS = ['2.0', '3.0', '4.0', '5.0', '6.0', '7.0', '8.0'];
@@ -182,12 +185,12 @@ function rowToSettings(r) {
         roleId: r.role_id ? String(r.role_id) : null
     };
 }
-// Only names that really exist in data/datacenter.json are saved
+// Only names that really exist in data/datacenter.json are saved, and only in open regions
 function cleanArea(s) {
     const a = areas();
-    const regions = [...new Set((s.regions || []).filter(c => REGION_CODES.includes(c) && a.regions.some(r => r.code === c)))];
-    const datacenters = [...new Set((s.datacenters || []).map(d => a.dcIndex.get(String(d).toLowerCase())).filter(Boolean).map(x => x.dc))];
-    const worlds = [...new Set((s.worlds || []).map(w => a.worldIndex.get(String(w).toLowerCase())).filter(Boolean).map(x => x.world))];
+    const regions = [...new Set((s.regions || []).filter(c => REGION_CODES.includes(c) && isOpenRegion(c) && a.regions.some(r => r.code === c)))];
+    const datacenters = [...new Set((s.datacenters || []).map(d => a.dcIndex.get(String(d).toLowerCase())).filter(x => x && isOpenRegion(x.region)).map(x => x.dc))];
+    const worlds = [...new Set((s.worlds || []).map(w => a.worldIndex.get(String(w).toLowerCase())).filter(x => x && isOpenRegion(x.region)).map(x => x.world))];
     const kinds = KINDS.filter(k => (s.kinds || []).includes(k));
     // not given (an older caller): the saved value is kept
     const expansions = Array.isArray(s.expansions) ? cleanFilter(s.expansions, EXPANSIONS) : undefined;
@@ -266,6 +269,7 @@ function matches(settings, report) {
     if (group === 'S' && !filterPasses(settings.expansions, report.expansion)) return false;
     if (group === 'FATE' && !filterPasses(settings.fates, report.mobKey)) return false;
     const p = placeOf(report);
+    if (!p.region || !isOpenRegion(p.region)) return false; // closed (or unknown) region: never pings
     const lc = a => a.map(x => String(x).toLowerCase());
     if (p.world && lc(settings.worlds).includes(p.world.toLowerCase())) return true;
     if (p.dc && lc(settings.datacenters).includes(p.dc.toLowerCase())) return true;
@@ -537,7 +541,7 @@ function start(client, feed) {
 function _reset() { active.clear(); finished.clear(); tablesReady = false; feedRunning = false; }
 
 module.exports = {
-    KINDS, REGION_CODES, FORGET_MS, USER_DDL, GUILD_DDL, SENT_DDL, COLUMN_ADDS, COLUMNS_SQL,
+    KINDS, REGION_CODES, OPEN_REGIONS, isOpenRegion, FORGET_MS, USER_DDL, GUILD_DDL, SENT_DDL, COLUMN_ADDS, COLUMNS_SQL,
     EXPANSIONS, EXPANSION_8_FROM, BOSS_FATES, FATE_KEYS, expansionChoices, parseFilter, cleanFilter,
     areas, getUser, getGuild, saveUser, saveGuild, turnOffUser, turnOffGuild, cleanArea,
     kindGroup, placeOf, matches, buildEmbed, onReport, cleanup, start, isAvailable, setFeedRunning,

@@ -32,7 +32,8 @@
     "browsePh": "Einzelne Welten aus einem Datenzentrum wählen…",
     "browseOpt": "Welten auf {dc}",
     "worldPh": "Welten auf {dc}",
-    "needOne": "Wähle mindestens eine Region, ein Datenzentrum oder eine Welt."
+    "needOne": "Wähle mindestens eine Region, ein Datenzentrum oder eine Welt.",
+    "later": "Nordamerika, Europa und Ozeanien: folgen später."
   },
   "what": {
     "title": "**Wofür Alarme?**",
