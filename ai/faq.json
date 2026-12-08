@@ -2105,16 +2105,23 @@
     "ja": "モブハント通知の仕組みは？"
    },
    "a": {
-    "en": "`/hunt` pings you about S ranks and boss FATEs on the worlds you pick: whole regions, data centers or single worlds. The pings can go to your DMs, to a channel of your server (with an optional role to ping), or both. When the hunt is killed, the ping is updated. You can also change them on the website: Dashboard → My Settings → Hunt pings for your DMs, or a server's settings → Hunt pings for its channel.",
-    "fr": "`/hunt` t'alerte pour les rangs S et les ALÉA boss sur les mondes que tu choisis : des régions entières, des centres de données ou des mondes un par un. Les alertes peuvent arriver en MP, dans un salon de ton serveur (avec un rôle à mentionner, facultatif), ou les deux. Quand la cible est vaincue, l'alerte est mise à jour. Tu peux aussi les changer sur le site : Tableau de bord → Mes paramètres → Alertes chasse pour tes MP, ou les paramètres d'un serveur → Alertes chasse pour son salon.",
-    "de": "`/hunt` meldet dir S-Ränge und Boss-FATEs auf den Welten deiner Wahl: ganze Regionen, Datenzentren oder einzelne Welten. Die Alarme kommen per DM, in einen Kanal deines Servers (mit optionaler Rolle zum Erwähnen) oder beides. Wenn die Jagdbeute besiegt ist, wird der Alarm aktualisiert. Du kannst sie auch auf der Website ändern: Dashboard → Meine Einstellungen → Jagd-Alarme für deine DMs, oder die Einstellungen eines Servers → Jagd-Alarme für seinen Kanal.",
-    "ja": "`/hunt` は、選んだワールドのSモブとボスFATEを通知します。地域まるごと、データセンター、ワールド単位で選べます。通知の送り先はDM、サーバーのチャンネル（メンションするロールは任意）、またはその両方です。討伐されると通知が更新されます。サイトでも変更できます：DMの通知はダッシュボード → マイ設定 → モブハント通知、チャンネルの通知はサーバーの設定 → モブハント通知。"
+    "en": "/hunt pings you about S ranks and boss FATEs on the worlds you pick: whole regions, data centers or single worlds. The pings can go to your DMs, to a channel of your server (with an optional role to ping), or both. When the hunt is killed, the ping is updated. You can also change them on the website: Dashboard → My Settings → Hunt pings for your DMs, or a server's settings → Hunt pings for its channel.",
+    "fr": "/hunt t'alerte pour les rangs S et les ALÉA boss sur les mondes que tu choisis : des régions entières, des centres de données ou des mondes un par un. Les alertes peuvent arriver en MP, dans un salon de ton serveur (avec un rôle à mentionner, facultatif), ou les deux. Quand la cible est vaincue, l'alerte est mise à jour. Tu peux aussi les changer sur le site : Tableau de bord → Mes paramètres → Alertes chasse pour tes MP, ou les paramètres d'un serveur → Alertes chasse pour son salon.",
+    "de": "/hunt meldet dir S-Ränge und Boss-FATEs auf den Welten deiner Wahl: ganze Regionen, Datenzentren oder einzelne Welten. Die Alarme kommen per DM, in einen Kanal deines Servers (mit optionaler Rolle zum Erwähnen) oder beides. Wenn die Jagdbeute besiegt ist, wird der Alarm aktualisiert. Du kannst sie auch auf der Website ändern: Dashboard → Meine Einstellungen → Jagd-Alarme für deine DMs, oder die Einstellungen eines Servers → Jagd-Alarme für seinen Kanal.",
+    "ja": "/hunt は、選んだワールドのSモブとボスFATEを通知します。地域まるごと、データセンター、ワールド単位で選べます。通知の送り先はDM、サーバーのチャンネル（メンションするロールは任意）、またはその両方です。討伐されると通知が更新されます。サイトでも変更できます：DMの通知はダッシュボード → マイ設定 → モブハント通知、チャンネルの通知はサーバーの設定 → モブハント通知。"
    },
    "k": {
     "en": "hunt hunts hunting s rank ranks ss fate fates boss mob mobs spawn spawned killed ping pings dm world worlds region regions dc",
     "fr": "chasse alerte alertes rang rangs s ss alea boss mob mobs apparition vaincu mp monde mondes region regions centre donnees",
     "de": "jagd hunt alarm alarme s rang range ss fate fates boss mob mobs erscheinen besiegt dm welt welten region regionen datenzentrum",
     "ja": "モブハント ハント Sモブ SSモブ ボスFATE FATE 通知 DM ワールド 地域 データセンター 討伐 湧き"
+   },
+   "link": "https://pingway.app/dashboard?tab=settings#hunt",
+   "linkLabel": {
+    "en": "My Settings",
+    "fr": "Mes paramètres",
+    "de": "Meine Einstellungen",
+    "ja": "マイ設定"
    }
   },
   {
@@ -2126,16 +2133,23 @@
     "ja": "サーバーのモブハント通知を設定できるのは誰？"
    },
    "a": {
-    "en": "Members with the Manage Server or Administrator permission (and the server owner): with `/hunt` → This server, or on the website in that server's settings → Hunt pings. Everyone can set hunt pings for their own DMs.",
-    "fr": "Les membres avec la permission Gérer le serveur ou Administrateur (et le propriétaire du serveur) : avec `/hunt` → Ce serveur, ou sur le site dans les paramètres de ce serveur → Alertes chasse. Tout le monde peut régler les alertes chasse pour ses propres MP.",
-    "de": "Mitglieder mit der Berechtigung „Server verwalten“ oder „Administrator“ (und der Serverbesitzer): mit `/hunt` → Dieser Server, oder auf der Website in den Einstellungen dieses Servers → Jagd-Alarme. Jeder kann Jagd-Alarme für die eigenen DMs einstellen.",
-    "ja": "「サーバー管理」または「管理者」権限を持つメンバー（とサーバーのオーナー）です。`/hunt` → このサーバー、またはサイトのそのサーバーの設定 → モブハント通知 で設定できます。自分のDMへの通知は誰でも設定できます。"
+    "en": "Members with the Manage Server or Administrator permission (and the server owner): with /hunt → This server, or on the website in that server's settings → Hunt pings. Everyone can set hunt pings for their own DMs.",
+    "fr": "Les membres avec la permission Gérer le serveur ou Administrateur (et le propriétaire du serveur) : avec /hunt → Ce serveur, ou sur le site dans les paramètres de ce serveur → Alertes chasse. Tout le monde peut régler les alertes chasse pour ses propres MP.",
+    "de": "Mitglieder mit der Berechtigung „Server verwalten“ oder „Administrator“ (und der Serverbesitzer): mit /hunt → Dieser Server, oder auf der Website in den Einstellungen dieses Servers → Jagd-Alarme. Jeder kann Jagd-Alarme für die eigenen DMs einstellen.",
+    "ja": "「サーバー管理」または「管理者」権限を持つメンバー（とサーバーのオーナー）です。/hunt → このサーバー、またはサイトのそのサーバーの設定 → モブハント通知 で設定できます。自分のDMへの通知は誰でも設定できます。"
    },
    "k": {
     "en": "hunt hunts server channel role who manage admin administrator permission set ping pings",
     "fr": "chasse alertes serveur salon role qui gerer admin administrateur permission regler",
     "de": "jagd alarme server kanal rolle wer verwalten admin administrator berechtigung einstellen",
     "ja": "モブハント ハント サーバー チャンネル ロール 誰 サーバー管理 管理者 権限 設定"
+   },
+   "link": "https://pingway.app/dashboard?tab=servers",
+   "linkLabel": {
+    "en": "My Servers",
+    "fr": "Mes serveurs",
+    "de": "Meine Server",
+    "ja": "マイサーバー"
    }
   }
  ]
