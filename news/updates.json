@@ -6,11 +6,11 @@
             "time": "11:00",
             "version": "",
             "newsId": "",
-            "title": "Added the Alpha release of a new command: /hunt",
+            "title": "Added the Alpha Test version of a new command: /hunt (Japan Region Only as of now)",
             "i18n": {
-                "fr": { "title": "Ajout de la version Alpha d'une nouvelle commande : /hunt" },
-                "de": { "title": "Alpha-Version eines neuen Befehls hinzugefügt: /hunt" },
-                "ja": { "title": "新コマンド /hunt のアルファ版を追加しました" }
+                "fr": { "title": "Ajout de la version de test Alpha d'une nouvelle commande : /hunt (région Japon uniquement pour le moment)" },
+                "de": { "title": "Alpha-Testversion eines neuen Befehls hinzugefügt: /hunt (vorerst nur Region Japan)" },
+                "ja": { "title": "新コマンド /hunt のアルファテスト版を追加しました（現在は日本リージョンのみ）" }
             }
         },
         {
