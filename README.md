@@ -43,6 +43,7 @@ Everything you change on the website works right away in Discord — and you can
 
 ### 🌍 Server Status
 - **`/status`** — Live status of every world in a Data Center. Pick a world to track and get a **DM when it goes down for maintenance or comes back up**. New users start with pings off.
+- **`/hunt`** — S rank and boss FATE pings for the worlds, Data Centers or regions you pick: by DM, in a server channel (with an optional role ping), or both. The ping is edited when the hunt is killed.
 
 ### ⏰ Timers, Reminders & To-Do
 - **`/timer`** — Countdowns for daily and weekly resets and the housing lottery, plus a **release event countdown** (patches/expansions) that pings a role when the time comes.

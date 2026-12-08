@@ -15,7 +15,7 @@
     },
     "status": {
       "name": "🌍 Status & Timers",
-      "value": "**/status** — World status, and DM pings for your world.\n**/timer** — Daily/weekly resets, housing lottery, release countdowns.\n**/todo** — Your daily & weekly checklist.\n**/firmament** — Personal Skyrise Celebration timer with DM."
+      "value": "**/status** — World status, and DM pings for your world.\n**/timer** — Daily/weekly resets, housing lottery, release countdowns.\n**/todo** — Your daily & weekly checklist.\n**/firmament** — Personal Skyrise Celebration timer with DM.\n**/hunt** — S rank and boss FATE pings for the worlds you pick, by DM or in a server channel."
     },
     "party": {
       "name": "🎯 Party & Raids",

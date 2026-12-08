@@ -1,0 +1,82 @@
+{
+  "cmd": {
+    "description": "🦖 Alertes rangs S et ALÉA boss pour les mondes que tu choisis (MP ou salon du serveur)."
+  },
+  "title": "🦖 **Alertes chasse**",
+  "now": {
+    "me": "**Juste moi :** {summary}",
+    "server": "**Ce serveur :** {summary}"
+  },
+  "off": "désactivées",
+  "none": "—",
+  "where": {
+    "question": "Où envoyer les alertes chasse ?",
+    "me": "Juste moi (MP)",
+    "server": "Ce serveur",
+    "both": "Les deux",
+    "off": "Désactiver"
+  },
+  "noPerm": "Seuls les membres avec **Gérer le serveur** (ou Administrateur) peuvent régler les alertes chasse de ce serveur. Tu peux quand même choisir **Juste moi (MP)**.",
+  "offQuestion": "Désactiver les alertes chasse pour :",
+  "offDone": {
+    "me": "Les alertes chasse en MP sont désactivées. Utilise /hunt pour les réactiver.",
+    "server": "Les alertes chasse de ce serveur sont désactivées. Utilise /hunt pour les réactiver."
+  },
+  "area": {
+    "title": "**Quels mondes ?** Une région ou un centre de données couvre tous ses mondes.",
+    "regions": "Régions : {list}",
+    "dcs": "Centres de données : {list}",
+    "worlds": "Mondes : {list}",
+    "regionPh": "Régions (tous leurs mondes)",
+    "dcPh": "Centres de données (tous leurs mondes)",
+    "browsePh": "Choisis des mondes d'un centre de données…",
+    "browseOpt": "Mondes de {dc}",
+    "worldPh": "Mondes de {dc}",
+    "needOne": "Choisis au moins une région, un centre de données ou un monde."
+  },
+  "what": {
+    "title": "**Quelles alertes ?**",
+    "kinds": "Alertes pour : {list}",
+    "kindsPh": "Rangs S / ALÉA boss",
+    "channel": "Salon : <#{channelId}>",
+    "noChannel": "Salon : —",
+    "role": "Rôle à mentionner : <@&{roleId}>",
+    "noRole": "Rôle à mentionner : aucun",
+    "channelPh": "Salon pour les alertes",
+    "rolePh": "Rôle à mentionner (facultatif)",
+    "needKind": "Choisis les rangs S, les ALÉA boss ou les deux.",
+    "needChannel": "Choisis un salon.",
+    "channelPerms": "Je ne peux pas écrire dans <#{channelId}>. J'ai besoin de **Voir le salon** et **Envoyer des messages** là-bas, ou choisis un autre salon."
+  },
+  "kinds": {
+    "S": "Rangs S",
+    "FATE": "ALÉA boss"
+  },
+  "regions": {
+    "NA": "Amérique du Nord (NA)",
+    "EU": "Europe (EU)",
+    "OCE": "Océanie (OCE)",
+    "JP": "Japon (JP)"
+  },
+  "back": "Retour",
+  "next": "Suivant",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "saved": {
+    "me": "✅ Enregistré. Les alertes chasse arrivent dans tes MP.",
+    "server": "✅ Enregistré. Les alertes chasse vont dans <#{channelId}>."
+  },
+  "notAvailable": "Les alertes chasse ne sont pas disponibles pour le moment. Tes réglages sont enregistrés.",
+  "cancelled": "Annulé. Rien n'a été modifié.",
+  "expired": "Cette fenêtre a expiré. Utilise /hunt à nouveau.",
+  "failed": "Un problème est survenu. Réessaie.",
+  "msg": {
+    "S": "Rang S",
+    "SS": "Rang SS",
+    "FATE": "ALÉA boss",
+    "line": "🦖 **{kind} :** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "spawned": "🕒 Apparu {time}",
+    "killed": "✅ Vaincu {time}",
+    "falseReport": "❌ Fausse alerte"
+  }
+}

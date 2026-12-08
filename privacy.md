@@ -13,6 +13,7 @@ This policy explains what the Pingway Discord bot and the Pingway website (https
 |---|---|
 | `/datacenter`, `/marketping` | Your chosen Data Centers; whether price ping DMs are on |
 | `/status` | The world you track; whether status DMs are on |
+| `/hunt` | Your hunt ping choices (regions, Data Centers, worlds, S ranks / boss FATEs, on or off); for a server also the ping channel, the role to ping and who changed it last. Pingway DMs you (or posts in the server's channel) when a matching hunt spawns, and keeps the IDs of those ping messages so it can edit them when the hunt is killed. These IDs are deleted when the hunt is killed or the report turns out to be false, or after 6 hours without news. |
 | `/ignconfig`, `/ign` | Your Lodestone character ID, main job, image links, Tomestone and FFLogs links |
 | `/firmament` | Your Skyrise Celebration timer and DM setting |
 | `/todo`, reminders | Task names, reminder text and times |

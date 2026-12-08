@@ -1,0 +1,82 @@
+{
+  "cmd": {
+    "description": "🦖 Alarme für S-Ränge und Boss-FATEs auf den Welten deiner Wahl (DM oder Server-Kanal)."
+  },
+  "title": "🦖 **Jagd-Alarme**",
+  "now": {
+    "me": "**Nur ich:** {summary}",
+    "server": "**Dieser Server:** {summary}"
+  },
+  "off": "aus",
+  "none": "—",
+  "where": {
+    "question": "Wohin sollen Jagd-Alarme gehen?",
+    "me": "Nur ich (DM)",
+    "server": "Dieser Server",
+    "both": "Beides",
+    "off": "Ausschalten"
+  },
+  "noPerm": "Nur Mitglieder mit **Server verwalten** (oder Administrator) können Jagd-Alarme für diesen Server einstellen. Du kannst trotzdem **Nur ich (DM)** wählen.",
+  "offQuestion": "Jagd-Alarme ausschalten für:",
+  "offDone": {
+    "me": "Jagd-Alarme per DM sind aus. Mit /hunt schaltest du sie wieder ein.",
+    "server": "Jagd-Alarme für diesen Server sind aus. Mit /hunt schaltest du sie wieder ein."
+  },
+  "area": {
+    "title": "**Welche Welten?** Eine Region oder ein Datenzentrum umfasst alle seine Welten.",
+    "regions": "Regionen: {list}",
+    "dcs": "Datenzentren: {list}",
+    "worlds": "Welten: {list}",
+    "regionPh": "Regionen (alle ihre Welten)",
+    "dcPh": "Datenzentren (alle ihre Welten)",
+    "browsePh": "Einzelne Welten aus einem Datenzentrum wählen…",
+    "browseOpt": "Welten auf {dc}",
+    "worldPh": "Welten auf {dc}",
+    "needOne": "Wähle mindestens eine Region, ein Datenzentrum oder eine Welt."
+  },
+  "what": {
+    "title": "**Wofür Alarme?**",
+    "kinds": "Alarme für: {list}",
+    "kindsPh": "S-Ränge / Boss-FATEs",
+    "channel": "Kanal: <#{channelId}>",
+    "noChannel": "Kanal: —",
+    "role": "Rolle erwähnen: <@&{roleId}>",
+    "noRole": "Rolle erwähnen: keine",
+    "channelPh": "Kanal für die Alarme",
+    "rolePh": "Rolle erwähnen (optional)",
+    "needKind": "Wähle S-Ränge, Boss-FATEs oder beides.",
+    "needChannel": "Wähle einen Kanal.",
+    "channelPerms": "Ich kann in <#{channelId}> nicht schreiben. Ich brauche dort **Kanal ansehen** und **Nachrichten senden**, oder wähle einen anderen Kanal."
+  },
+  "kinds": {
+    "S": "S-Ränge",
+    "FATE": "Boss-FATEs"
+  },
+  "regions": {
+    "NA": "Nordamerika (NA)",
+    "EU": "Europa (EU)",
+    "OCE": "Ozeanien (OCE)",
+    "JP": "Japan (JP)"
+  },
+  "back": "Zurück",
+  "next": "Weiter",
+  "save": "Speichern",
+  "cancel": "Abbrechen",
+  "saved": {
+    "me": "✅ Gespeichert. Jagd-Alarme kommen per DM.",
+    "server": "✅ Gespeichert. Jagd-Alarme gehen in <#{channelId}>."
+  },
+  "notAvailable": "Jagd-Alarme sind gerade nicht verfügbar. Deine Einstellungen sind gespeichert.",
+  "cancelled": "Abgebrochen. Nichts wurde geändert.",
+  "expired": "Dieses Fenster ist abgelaufen. Nutze /hunt erneut.",
+  "failed": "Etwas ist schiefgelaufen. Bitte versuch es erneut.",
+  "msg": {
+    "S": "S-Rang",
+    "SS": "SS-Rang",
+    "FATE": "Boss-FATE",
+    "line": "🦖 **{kind}:** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "spawned": "🕒 Erschienen {time}",
+    "killed": "✅ Besiegt {time}",
+    "falseReport": "❌ Fehlmeldung"
+  }
+}

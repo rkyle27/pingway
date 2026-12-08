@@ -15,7 +15,7 @@
     },
     "status": {
       "name": "🌍 Status & Timer",
-      "value": "**/status** — Weltenstatus und DM-Alarme für deine Welt.\n**/timer** — Tägliche/wöchentliche Resets, Wohnungslotterie, Release-Countdowns.\n**/todo** — Deine tägliche & wöchentliche Checkliste.\n**/firmament** — Persönlicher Timer für die Feier im Firmament mit DM."
+      "value": "**/status** — Weltenstatus und DM-Alarme für deine Welt.\n**/timer** — Tägliche/wöchentliche Resets, Wohnungslotterie, Release-Countdowns.\n**/todo** — Deine tägliche & wöchentliche Checkliste.\n**/firmament** — Persönlicher Timer für die Feier im Firmament mit DM.\n**/hunt** — Alarme für S-Ränge und Boss-FATEs auf den Welten deiner Wahl, per DM oder in einem Server-Kanal."
     },
     "party": {
       "name": "🎯 Gruppen & Raids",

@@ -1,0 +1,82 @@
+{
+  "cmd": {
+    "description": "🦖 S rank and boss FATE pings for the worlds you pick (DM or a server channel)."
+  },
+  "title": "🦖 **Hunt pings**",
+  "now": {
+    "me": "**Just me:** {summary}",
+    "server": "**This server:** {summary}"
+  },
+  "off": "off",
+  "none": "—",
+  "where": {
+    "question": "Where should hunt pings go?",
+    "me": "Just me (DM)",
+    "server": "This server",
+    "both": "Both",
+    "off": "Turn off"
+  },
+  "noPerm": "Only members with **Manage Server** (or Administrator) can set hunt pings for this server. You can still pick **Just me (DM)**.",
+  "offQuestion": "Turn off hunt pings for:",
+  "offDone": {
+    "me": "Hunt pings to your DMs are off. Use /hunt to turn them on again.",
+    "server": "Hunt pings for this server are off. Use /hunt to turn them on again."
+  },
+  "area": {
+    "title": "**Which worlds?** A region or data center covers all its worlds.",
+    "regions": "Regions: {list}",
+    "dcs": "Data centers: {list}",
+    "worlds": "Worlds: {list}",
+    "regionPh": "Regions (all their worlds)",
+    "dcPh": "Data centers (all their worlds)",
+    "browsePh": "Pick single worlds from a data center…",
+    "browseOpt": "Worlds on {dc}",
+    "worldPh": "Worlds on {dc}",
+    "needOne": "Pick at least one region, data center or world."
+  },
+  "what": {
+    "title": "**What to ping?**",
+    "kinds": "Ping for: {list}",
+    "kindsPh": "S ranks / Boss FATEs",
+    "channel": "Channel: <#{channelId}>",
+    "noChannel": "Channel: —",
+    "role": "Role to ping: <@&{roleId}>",
+    "noRole": "Role to ping: none",
+    "channelPh": "Channel for the pings",
+    "rolePh": "Role to ping (optional)",
+    "needKind": "Pick S ranks, Boss FATEs or both.",
+    "needChannel": "Pick a channel.",
+    "channelPerms": "I can't post in <#{channelId}>. I need **View Channel** and **Send Messages** there, or pick another channel."
+  },
+  "kinds": {
+    "S": "S ranks",
+    "FATE": "Boss FATEs"
+  },
+  "regions": {
+    "NA": "North America (NA)",
+    "EU": "Europe (EU)",
+    "OCE": "Oceania (OCE)",
+    "JP": "Japan (JP)"
+  },
+  "back": "Back",
+  "next": "Next",
+  "save": "Save",
+  "cancel": "Cancel",
+  "saved": {
+    "me": "✅ Saved. Hunt pings come to your DMs.",
+    "server": "✅ Saved. Hunt pings go to <#{channelId}>."
+  },
+  "notAvailable": "Hunt pings aren't available right now. Your settings are saved.",
+  "cancelled": "Cancelled. Nothing was changed.",
+  "expired": "This window has expired. Use /hunt again.",
+  "failed": "Something went wrong. Please try again.",
+  "msg": {
+    "S": "S rank",
+    "SS": "SS rank",
+    "FATE": "Boss FATE",
+    "line": "🦖 **{kind}:** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "spawned": "🕒 Spawned {time}",
+    "killed": "✅ Killed {time}",
+    "falseReport": "❌ False report"
+  }
+}

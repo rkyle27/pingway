@@ -113,6 +113,12 @@ module.exports = {
                 return await command.execute(interaction);
             }
 
+            // /hunt setup window: its role menu (other role menus are handled by their own collectors)
+            if (interaction.isRoleSelectMenu() && String(interaction.customId).startsWith('hunt_')) {
+                console.log(`🔘 [SELECT MENU] ID: "${interaction.customId}" | User: ${interaction.user.tag} (${interaction.user.id})`);
+                return await client.commands.get('hunt').handleInteraction(interaction);
+            }
+
             // 2. Handle Components & Modals
             if (
                 interaction.isButton() ||
@@ -161,6 +167,14 @@ module.exports = {
                 // Dev page Giveaway: the winner's Claim button (in their DM)
                 if (cid.startsWith('giveaway_claim_')) {
                     return await require('../utils/giveaway').handleClaim(interaction, { pool, langOf: () => langOf() });
+                }
+
+                // /hunt setup window
+                if (cid.startsWith('hunt_')) {
+                    const huntCommand = client.commands.get('hunt');
+                    if (huntCommand && typeof huntCommand.handleInteraction === 'function') {
+                        return await huntCommand.handleInteraction(interaction);
+                    }
                 }
 
                 // Market Alert

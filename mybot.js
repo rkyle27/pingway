@@ -119,6 +119,9 @@ client.once(Events.ClientReady, () => {
     require('./utils/welcome').start(client); // Welcome cards for new members (/welcomehere + website)
     require('./utils/guildLanguage').start(); // Server language card (website): overrides the server's Discord language for posts
     require('./utils/boards').start(client); // website Boards: expiry reminder DMs (5, 3 and 0 days) for Static / FC posters
+    // Hunt pings (/hunt): the hunt feed is a private module; it starts only when HUNT_USERNAME and HUNT_PASSWORD are set in .env.
+    // Without it /hunt still saves settings.
+    require('./utils/hunt').start(client, loadPrivate('huntFeed'));
     // Website jobs (command_queue): checked every ~5 s, the result is written back
     require('./utils/commandQueue').start(require('./utils/db').pool, {
         triviaShare: (userId, args) => require('./utils/triviaShare').run(client, userId, args), // website Trivia Share box

@@ -15,7 +15,7 @@
     },
     "status": {
       "name": "🌍 État & minuteurs",
-      "value": "**/status** — État des mondes, et alertes en MP pour ton monde.\n**/timer** — Réinitialisations quotidiennes/hebdo, loterie immobilière, comptes à rebours de sortie.\n**/todo** — Ta liste quotidienne & hebdomadaire.\n**/firmament** — Minuteur perso des festivités du Firmament avec MP."
+      "value": "**/status** — État des mondes, et alertes en MP pour ton monde.\n**/timer** — Réinitialisations quotidiennes/hebdo, loterie immobilière, comptes à rebours de sortie.\n**/todo** — Ta liste quotidienne & hebdomadaire.\n**/firmament** — Minuteur perso des festivités du Firmament avec MP.\n**/hunt** — Alertes rangs S et ALÉA boss pour les mondes que tu choisis, en MP ou dans un salon du serveur."
     },
     "party": {
       "name": "🎯 Groupes & raids",
