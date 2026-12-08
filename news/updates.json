@@ -1,6 +1,19 @@
 {
     "updates": [
         {
+            "id": "2026-12-08-hunt-alpha",
+            "date": "2026-12-08",
+            "time": "11:00",
+            "version": "",
+            "newsId": "",
+            "title": "Added the Alpha release of a new command: /hunt",
+            "i18n": {
+                "fr": { "title": "Ajout de la version Alpha d'une nouvelle commande : /hunt" },
+                "de": { "title": "Alpha-Version eines neuen Befehls hinzugefügt: /hunt" },
+                "ja": { "title": "新コマンド /hunt のアルファ版を追加しました" }
+            }
+        },
+        {
             "id": "2026-11-18-kofi-patreon",
             "date": "2026-11-18",
             "time": "21:00",
