@@ -38,6 +38,9 @@
     "title": "**Quelles alertes ?**",
     "kinds": "Alertes pour : {list}",
     "kindsPh": "Rangs S / ALÉA boss",
+    "expPh": "Rangs S : extensions",
+    "fatesPh": "ALÉA boss",
+    "all": "Toutes",
     "channel": "Salon : <#{channelId}>",
     "noChannel": "Salon : —",
     "role": "Rôle à mentionner : <@&{roleId}>",
@@ -45,8 +48,13 @@
     "channelPh": "Salon pour les alertes",
     "rolePh": "Rôle à mentionner (facultatif)",
     "needKind": "Choisis les rangs S, les ALÉA boss ou les deux.",
+    "needExp": "Choisis au moins une extension pour les rangs S.",
+    "needFate": "Choisis au moins un ALÉA boss.",
     "needChannel": "Choisis un salon.",
     "channelPerms": "Je ne peux pas écrire dans <#{channelId}>. J'ai besoin de **Voir le salon** et **Envoyer des messages** là-bas, ou choisis un autre salon."
+  },
+  "post": {
+    "title": "**Où publier ?**"
   },
   "kinds": {
     "S": "Rangs S",
@@ -74,9 +82,11 @@
     "S": "Rang S",
     "SS": "Rang SS",
     "FATE": "ALÉA boss",
-    "line": "🦖 **{kind} :** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "title": "🦖 {kind} : {mob}",
+    "instance": "instance {n}",
     "spawned": "🕒 Apparu {time}",
     "killed": "✅ Vaincu {time}",
+    "killedTag": "✅ Vaincu",
     "falseReport": "❌ Fausse alerte"
   }
 }

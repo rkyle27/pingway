@@ -14,6 +14,26 @@ const CLEANUP_EVERY_MS = 10 * 60 * 1000;
 const KINDS = ['S', 'FATE'];            // setting values: 'S' covers S and SS ranks, 'FATE' covers boss FATEs
 const REGION_CODES = ['NA', 'EU', 'OCE', 'JP'];
 const FEED_REGIONS = { 'north america': 'NA', 'europe': 'EU', 'oceania': 'OCE', 'japan': 'JP' };
+// S rank expansion filter: 8.0 can be picked from 2027-02-19 00:00 JST by itself (no deploy needed)
+const EXPANSIONS = ['2.0', '3.0', '4.0', '5.0', '6.0', '7.0', '8.0'];
+const EXPANSION_8_FROM = Date.parse('2027-02-18T15:00:00Z');
+// Boss FATE filter: key (= the feed's mobKey), English name (all languages), expansion
+const BOSS_FATES = [
+    { key: 'behemoth', name: 'Behemoth', expansion: '2.0' },
+    { key: 'odin', name: 'Odin', expansion: '2.0' },
+    { key: 'coeurlregina', name: 'Coeurlregina', expansion: '3.0' },
+    { key: 'noctilucale', name: 'Noctilucale', expansion: '3.0' },
+    { key: 'ixion', name: 'Ixion', expansion: '4.0' },
+    { key: 'tamamo_gozen', name: 'Tamamo Gozen', expansion: '4.0' },
+    { key: 'archaeotania', name: 'Archaeotania', expansion: '5.0' },
+    { key: 'formidable', name: 'Formidable', expansion: '5.0' },
+    { key: 'chi', name: 'Chi', expansion: '6.0' },
+    { key: 'daivadipa', name: 'Daivadipa', expansion: '6.0' },
+    { key: 'ttokrrone', name: 'Ttokrrone', expansion: '7.0' },
+    { key: 'mica_the_magical_mu', name: 'Mica the Magical Mu', expansion: '7.0' }
+];
+const FATE_KEYS = BOSS_FATES.map(b => b.key);
+const COLOR_S = 0xe74c3c, COLOR_FATE = 0x9b59b6, COLOR_DONE = 0x95a5a6;
 
 const USER_DDL = `CREATE TABLE IF NOT EXISTS hunt_user_settings (
     user_id VARCHAR(32) PRIMARY KEY,
@@ -22,6 +42,8 @@ const USER_DDL = `CREATE TABLE IF NOT EXISTS hunt_user_settings (
     datacenters TEXT NULL,
     worlds TEXT NULL,
     kinds VARCHAR(32) NOT NULL DEFAULT '["S","FATE"]',
+    expansions TEXT NULL,
+    fates TEXT NULL,
     updated_at BIGINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
 const GUILD_DDL = `CREATE TABLE IF NOT EXISTS hunt_guild_settings (
@@ -33,6 +55,8 @@ const GUILD_DDL = `CREATE TABLE IF NOT EXISTS hunt_guild_settings (
     datacenters TEXT NULL,
     worlds TEXT NULL,
     kinds VARCHAR(32) NOT NULL DEFAULT '["S","FATE"]',
+    expansions TEXT NULL,
+    fates TEXT NULL,
     updated_by VARCHAR(32) NULL,
     updated_at BIGINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
@@ -51,6 +75,15 @@ const SENT_DDL = `CREATE TABLE IF NOT EXISTS hunt_sent (
     KEY idx_report (report_id),
     KEY idx_updated (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
+
+// Tables made before /hunt v2: the new columns are added when they are missing (MySQL has no ADD COLUMN IF NOT EXISTS)
+const COLUMN_ADDS = [
+    { table: 'hunt_user_settings', column: 'expansions', sql: 'ALTER TABLE hunt_user_settings ADD COLUMN expansions TEXT NULL' },
+    { table: 'hunt_user_settings', column: 'fates', sql: 'ALTER TABLE hunt_user_settings ADD COLUMN fates TEXT NULL' },
+    { table: 'hunt_guild_settings', column: 'expansions', sql: 'ALTER TABLE hunt_guild_settings ADD COLUMN expansions TEXT NULL' },
+    { table: 'hunt_guild_settings', column: 'fates', sql: 'ALTER TABLE hunt_guild_settings ADD COLUMN fates TEXT NULL' }
+];
+const COLUMNS_SQL = "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME IN ('expansions','fates')";
 
 // ---------- dependencies (replaced in tests) ----------
 const deps = {
@@ -94,7 +127,40 @@ async function ensureTables() {
     await deps.pool.execute(USER_DDL);
     await deps.pool.execute(GUILD_DDL);
     await deps.pool.execute(SENT_DDL);
+    await addColumns();
     tablesReady = true;
+}
+async function addColumns() {
+    for (const table of [...new Set(COLUMN_ADDS.map(c => c.table))]) {
+        const [rows] = await deps.pool.execute(COLUMNS_SQL, [table]);
+        const have = new Set((rows || []).map(r => String(r.COLUMN_NAME || r.column_name || '').toLowerCase()));
+        for (const c of COLUMN_ADDS.filter(x => x.table === table && !have.has(x.column))) {
+            try { await deps.pool.execute(c.sql); }
+            catch (err) { if (!err || (err.errno !== 1060 && err.code !== 'ER_DUP_FIELDNAME')) throw err; } // added by the website meanwhile
+        }
+    }
+}
+
+// Expansion / boss FATE filters. Reading: NULL, bad JSON or anything with "all" = ["all"]; else only known values ([] = nothing).
+function parseFilter(v, known) {
+    if (v == null) return ['all'];
+    let a = v;
+    if (!Array.isArray(a)) { try { a = JSON.parse(v); } catch (e) { return ['all']; } }
+    if (!Array.isArray(a)) return ['all'];
+    return cleanFilter(a, known);
+}
+// "all" together with other values = all
+function cleanFilter(list, known) {
+    const a = (list || []).map(String);
+    if (a.includes('all')) return ['all'];
+    return known.filter(k => a.includes(k));
+}
+function filterPasses(list, value) {
+    if (!Array.isArray(list) || list.includes('all')) return true;
+    return value != null && list.includes(String(value));
+}
+function expansionChoices(now = deps.now()) {
+    return EXPANSIONS.filter(e => e !== '8.0' || now >= EXPANSION_8_FROM);
 }
 
 function parseList(v) {
@@ -110,6 +176,8 @@ function rowToSettings(r) {
         datacenters: parseList(r.datacenters),
         worlds: parseList(r.worlds),
         kinds: parseList(r.kinds).filter(k => KINDS.includes(k)),
+        expansions: parseFilter(r.expansions, EXPANSIONS),
+        fates: parseFilter(r.fates, FATE_KEYS),
         channelId: r.channel_id ? String(r.channel_id) : null,
         roleId: r.role_id ? String(r.role_id) : null
     };
@@ -121,7 +189,15 @@ function cleanArea(s) {
     const datacenters = [...new Set((s.datacenters || []).map(d => a.dcIndex.get(String(d).toLowerCase())).filter(Boolean).map(x => x.dc))];
     const worlds = [...new Set((s.worlds || []).map(w => a.worldIndex.get(String(w).toLowerCase())).filter(Boolean).map(x => x.world))];
     const kinds = KINDS.filter(k => (s.kinds || []).includes(k));
-    return { regions, datacenters, worlds, kinds };
+    // not given (an older caller): the saved value is kept
+    const expansions = Array.isArray(s.expansions) ? cleanFilter(s.expansions, EXPANSIONS) : undefined;
+    const fates = Array.isArray(s.fates) ? cleanFilter(s.fates, FATE_KEYS) : undefined;
+    return { regions, datacenters, worlds, kinds, expansions, fates };
+}
+
+// A new row gets ["all"] when no filter is given; an existing row keeps its saved filter then
+function filterUpdates(c) {
+    return (c.expansions ? 'expansions = VALUES(expansions), ' : '') + (c.fates ? 'fates = VALUES(fates), ' : '');
 }
 
 async function getUser(userId) {
@@ -138,20 +214,23 @@ async function saveUser(userId, s) {
     await ensureTables();
     const c = cleanArea(s);
     await deps.pool.execute(
-        'INSERT INTO hunt_user_settings (user_id, enabled, regions, datacenters, worlds, kinds, updated_at) VALUES (?, 1, ?, ?, ?, ?, ?) ' +
-        'ON DUPLICATE KEY UPDATE enabled = 1, regions = VALUES(regions), datacenters = VALUES(datacenters), worlds = VALUES(worlds), kinds = VALUES(kinds), updated_at = VALUES(updated_at)',
-        [String(userId), JSON.stringify(c.regions), JSON.stringify(c.datacenters), JSON.stringify(c.worlds), JSON.stringify(c.kinds), deps.now()]
+        'INSERT INTO hunt_user_settings (user_id, enabled, regions, datacenters, worlds, kinds, expansions, fates, updated_at) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON DUPLICATE KEY UPDATE enabled = 1, regions = VALUES(regions), datacenters = VALUES(datacenters), worlds = VALUES(worlds), kinds = VALUES(kinds), ' +
+        filterUpdates(c) + 'updated_at = VALUES(updated_at)',
+        [String(userId), JSON.stringify(c.regions), JSON.stringify(c.datacenters), JSON.stringify(c.worlds), JSON.stringify(c.kinds),
+            JSON.stringify(c.expansions || ['all']), JSON.stringify(c.fates || ['all']), deps.now()]
     );
 }
 async function saveGuild(guildId, s, byUserId) {
     await ensureTables();
     const c = cleanArea(s);
     await deps.pool.execute(
-        'INSERT INTO hunt_guild_settings (guild_id, enabled, channel_id, role_id, regions, datacenters, worlds, kinds, updated_by, updated_at) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'INSERT INTO hunt_guild_settings (guild_id, enabled, channel_id, role_id, regions, datacenters, worlds, kinds, expansions, fates, updated_by, updated_at) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
         'ON DUPLICATE KEY UPDATE enabled = 1, channel_id = VALUES(channel_id), role_id = VALUES(role_id), regions = VALUES(regions), datacenters = VALUES(datacenters), ' +
-        'worlds = VALUES(worlds), kinds = VALUES(kinds), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)',
+        'worlds = VALUES(worlds), kinds = VALUES(kinds), ' + filterUpdates(c) + 'updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)',
         [String(guildId), s.channelId ? String(s.channelId) : null, s.roleId ? String(s.roleId) : null,
-            JSON.stringify(c.regions), JSON.stringify(c.datacenters), JSON.stringify(c.worlds), JSON.stringify(c.kinds), byUserId ? String(byUserId) : null, deps.now()]
+            JSON.stringify(c.regions), JSON.stringify(c.datacenters), JSON.stringify(c.worlds), JSON.stringify(c.kinds),
+            JSON.stringify(c.expansions || ['all']), JSON.stringify(c.fates || ['all']), byUserId ? String(byUserId) : null, deps.now()]
     );
 }
 // Turn off (the selections are kept, so /hunt can show and reuse them)
@@ -184,6 +263,8 @@ function matches(settings, report) {
     if (!settings || !settings.enabled) return false;
     const group = kindGroup(report.kind);
     if (!group || !settings.kinds.includes(group)) return false;
+    if (group === 'S' && !filterPasses(settings.expansions, report.expansion)) return false;
+    if (group === 'FATE' && !filterPasses(settings.fates, report.mobKey)) return false;
     const p = placeOf(report);
     const lc = a => a.map(x => String(x).toLowerCase());
     if (p.world && lc(settings.worlds).includes(p.world.toLowerCase())) return true;
@@ -208,29 +289,43 @@ function coord(v) {
 }
 
 // state: { status: 'up' | 'killed' | 'false', deathTime }
-function buildText(report, lang, state = { status: 'up' }) {
+// The ping is an embed (plain object, like the retainer undercut ping). Killed / false report: grey, lines struck through.
+function buildEmbed(report, lang, state = { status: 'up' }) {
     const p = placeOf(report);
     const kindKey = report.kind === 'SS' ? 'SS' : report.kind === 'FATE' ? 'FATE' : 'S';
-    const inst = Number.isInteger(Number(report.instance)) && Number(report.instance) > 0 ? ' i' + Number(report.instance) : '';
+    const n = Number(report.instance);
     const x = coord(report.x), y = coord(report.y);
-    const coords = x && y ? ' · X ' + x + ' Y ' + y : '';
     const dc = cleanName(p.dc);
-    const lines = [t(lang, 'hunt.msg.line', {
-        kind: t(lang, 'hunt.msg.' + kindKey),
-        mob: cleanName(report.mobName) || '?',
-        world: cleanName(p.world) || '?',
-        dc: dc ? ' (' + dc + ')' : '',
-        zone: cleanName(report.zoneName) || '?',
-        instance: inst,
-        coords
-    }), t(lang, 'hunt.msg.spawned', { time: '<t:' + unix(report.time) + ':R>' })];
-    if (state.status === 'killed') lines.push(t(lang, 'hunt.msg.killed', { time: '<t:' + unix(state.deathTime) + ':R>' }));
-    if (state.status === 'false') lines.push(t(lang, 'hunt.msg.falseReport'));
-    return lines.join('\n');
+    const world = cleanName(p.world) || '?';
+    const place = [cleanName(report.zoneName) || '?'];
+    if (Number.isInteger(n) && n > 0) place.push(t(lang, 'hunt.msg.instance', { n }));
+    if (x && y) place.push('X ' + x + ' Y ' + y);
+    let lines = [
+        '🌍 ' + (dc ? '[' + dc + '] ' : '') + world,
+        '📍 ' + place.join(' · '),
+        t(lang, 'hunt.msg.spawned', { time: '<t:' + unix(report.time) + ':R>' })
+    ];
+    let title = t(lang, 'hunt.msg.title', { kind: t(lang, 'hunt.msg.' + kindKey), mob: cleanName(report.mobName) || '?' });
+    let color = kindKey === 'FATE' ? COLOR_FATE : COLOR_S;
+    if (state.status === 'killed' || state.status === 'false') {
+        lines = lines.map(l => '~~' + l + '~~');
+        color = COLOR_DONE;
+        if (state.status === 'killed') {
+            title += ' ' + t(lang, 'hunt.msg.killedTag');
+            lines.push(t(lang, 'hunt.msg.killed', { time: '<t:' + unix(state.deathTime) + ':R>' }));
+        } else {
+            title += ' ' + t(lang, 'hunt.msg.falseReport');
+            lines.push(t(lang, 'hunt.msg.falseReport'));
+        }
+    }
+    return { title, color, description: lines.join('\n') };
 }
 
 // ---------- reports ----------
 const active = new Map(); // report id -> { report, state, last }
+// Killed / false reports (the same hunt can come from several feed accounts): report id -> { until, at }
+// until = death time (or the time of the false report): a spawn of that id from before it is a late copy and is ignored
+const finished = new Map();
 let feedRunning = false;
 function isAvailable() { return feedRunning; }
 function setFeedRunning(v) { feedRunning = Boolean(v); }
@@ -251,10 +346,9 @@ async function sentRows(id) {
     return rows;
 }
 
-function contentFor(row, report, state) {
-    let text = buildText(report, row.lang, state);
-    if (row.role_id) text = '<@&' + row.role_id + '> ' + text;
-    return text;
+// Edits: the role mention stays in the content (outside the embed); old plain-text pings become the embed
+function editPayload(row, report, state) {
+    return { content: row.role_id ? '<@&' + row.role_id + '>' : '', embeds: [buildEmbed(report, row.lang, state)], allowedMentions: { parse: [] } };
 }
 
 async function editRow(row, report, state) {
@@ -263,7 +357,7 @@ async function editRow(row, report, state) {
     try {
         const channel = await client.channels.fetch(String(row.channel_id));
         if (!channel || !channel.messages) return;
-        await channel.messages.edit(String(row.message_id), { content: contentFor(row, report, state), allowedMentions: { parse: [] } });
+        await channel.messages.edit(String(row.message_id), editPayload(row, report, state));
     } catch (err) {
         // message or channel deleted, or no access any more: nothing to edit
         if (!err || (err.code !== 10008 && err.code !== 10003 && err.code !== 50001 && err.code !== 50013)) logErr('Could not edit a hunt ping', err);
@@ -275,6 +369,12 @@ async function onSpawn(report) {
     if (!id || !kindGroup(report.kind)) return;
     const now = deps.now();
     if (active.has(id)) { active.get(id).last = now; return; } // never twice while it is up
+    const done = finished.get(id);
+    if (done) {
+        const spawned = new Date(report.time).getTime();
+        if (!Number.isFinite(spawned) || spawned <= done.until) return; // a late copy of a hunt that is already over
+        finished.delete(id);
+    }
     const entry = { report: { ...report }, state: { status: 'up' }, last: now };
     active.set(id, entry);
     await ensureTables();
@@ -308,7 +408,7 @@ async function sendOne(id, entry, tg) {
             lang = await deps.userLanguage.forUser(tg.id);
             try {
                 const user = await client.users.fetch(tg.id);
-                msg = await user.send({ content: buildText(entry.report, lang, entry.state), allowedMentions: { parse: [] } });
+                msg = await user.send({ embeds: [buildEmbed(entry.report, lang, entry.state)], allowedMentions: { parse: [] } });
                 await deps.dmStatus.markOk(tg.id);
             } catch (err) {
                 if (err && err.code === 10013) await deps.dmStatus.markFailed(tg.id, 'unknown_user');
@@ -321,9 +421,10 @@ async function sendOne(id, entry, tg) {
             if (!channel || typeof channel.send !== 'function') return;
             lang = deps.userLanguage.forGuild(channel.guild);
             roleId = tg.roleId && tg.roleId !== tg.id ? tg.roleId : null; // never the @everyone role
-            const text = buildText(entry.report, lang, entry.state);
+            const payload = { embeds: [buildEmbed(entry.report, lang, entry.state)], allowedMentions: { parse: [], roles: roleId ? [roleId] : [] } };
+            if (roleId) payload.content = '<@&' + roleId + '>'; // mentions inside embeds do not notify
             try {
-                msg = await channel.send({ content: roleId ? '<@&' + roleId + '> ' + text : text, allowedMentions: { parse: [], roles: roleId ? [roleId] : [] } });
+                msg = await channel.send(payload);
             } catch (err) {
                 if (!err || (err.code !== 50001 && err.code !== 50013)) logErr('Could not post a hunt ping', err);
                 return;
@@ -364,6 +465,7 @@ async function onLocation(report) {
     if (!id || x === null || y === null) return;
     const { rows, report: base, entry } = await rowsWithReport(id);
     if (!base) return;
+    if (coord(base.x) === x && coord(base.y) === y) return; // the same place again (another feed account): nothing to edit
     const merged = { ...base, x: Number(report.x), y: Number(report.y) };
     if (entry) { entry.report.x = merged.x; entry.report.y = merged.y; entry.last = deps.now(); entry.version = (entry.version || 0) + 1; }
     const state = entry ? entry.state : { status: 'up' };
@@ -374,6 +476,9 @@ async function onLocation(report) {
 }
 
 async function finish(id, state) {
+    if (!id || finished.has(id)) return; // already handled (another feed account sent it too)
+    const deathMs = state.deathTime ? new Date(state.deathTime).getTime() : NaN;
+    finished.set(id, { until: Number.isFinite(deathMs) ? deathMs : deps.now(), at: deps.now() });
     const { rows, report, entry } = await rowsWithReport(id);
     if (entry) entry.state = state;
     active.delete(id); // forgotten after its death / false report
@@ -398,6 +503,7 @@ async function onReport(report) {
 async function cleanup() {
     const cutoff = deps.now() - FORGET_MS;
     for (const [id, e] of active) if (e.last < cutoff) active.delete(id);
+    for (const [id, f] of finished) if (f.at < cutoff) finished.delete(id);
     try {
         await ensureTables();
         await deps.pool.execute('DELETE FROM hunt_sent WHERE updated_at < ?', [cutoff]);
@@ -428,11 +534,12 @@ function start(client, feed) {
     }
 }
 
-function _reset() { active.clear(); tablesReady = false; feedRunning = false; }
+function _reset() { active.clear(); finished.clear(); tablesReady = false; feedRunning = false; }
 
 module.exports = {
-    KINDS, REGION_CODES, FORGET_MS, USER_DDL, GUILD_DDL, SENT_DDL,
+    KINDS, REGION_CODES, FORGET_MS, USER_DDL, GUILD_DDL, SENT_DDL, COLUMN_ADDS, COLUMNS_SQL,
+    EXPANSIONS, EXPANSION_8_FROM, BOSS_FATES, FATE_KEYS, expansionChoices, parseFilter, cleanFilter,
     areas, getUser, getGuild, saveUser, saveGuild, turnOffUser, turnOffGuild, cleanArea,
-    kindGroup, placeOf, matches, buildText, onReport, cleanup, start, isAvailable, setFeedRunning,
+    kindGroup, placeOf, matches, buildEmbed, onReport, cleanup, start, isAvailable, setFeedRunning,
     _setDeps, _reset, _active: active
 };

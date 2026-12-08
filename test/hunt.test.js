@@ -68,24 +68,37 @@ inject(path.join(ROOT, 'utils', 'userLanguage.js'), {
 });
 inject(path.join(ROOT, 'utils', 'db.js'), { pool: { execute: async () => { throw new Error('use the fake pool'); } } });
 
-const db = { users: new Map(), guilds: new Map(), sent: [], nextId: 1, sql: [] };
+const db = { users: new Map(), guilds: new Map(), sent: [], nextId: 1, sql: [], columns: null, alterFail: null };
 const pool = {
     async execute(sql, p = []) {
         const q = sql.replace(/\s+/g, ' ').trim();
         db.sql.push(q);
         if (q.startsWith('CREATE TABLE')) return [[]];
+        if (q.startsWith('SELECT COLUMN_NAME FROM information_schema.COLUMNS')) {
+            const have = db.columns ? db.columns[p[0]] || [] : ['expansions', 'fates'];
+            return [have.map(c => ({ COLUMN_NAME: c }))];
+        }
+        if (q.startsWith('ALTER TABLE')) { if (db.alterFail) throw db.alterFail; return [{}]; }
         if (q.startsWith('SELECT * FROM hunt_user_settings WHERE user_id')) return [db.users.has(p[0]) ? [{ ...db.users.get(p[0]) }] : []];
         if (q.startsWith('SELECT * FROM hunt_guild_settings WHERE guild_id')) return [db.guilds.has(p[0]) ? [{ ...db.guilds.get(p[0]) }] : []];
         if (q.startsWith('SELECT * FROM hunt_user_settings WHERE enabled = 1')) return [[...db.users.values()].filter(r => r.enabled === 1).map(r => ({ ...r }))];
         if (q.startsWith('SELECT * FROM hunt_guild_settings WHERE enabled = 1')) return [[...db.guilds.values()].filter(r => r.enabled === 1).map(r => ({ ...r }))];
         if (q.startsWith('INSERT INTO hunt_user_settings')) {
-            const [user_id, regions, datacenters, worlds, kinds, updated_at] = p;
-            db.users.set(user_id, { user_id, enabled: 1, regions, datacenters, worlds, kinds, updated_at });
+            const [user_id, regions, datacenters, worlds, kinds, expansions, fates, updated_at] = p;
+            const old = db.users.get(user_id);
+            const row = { user_id, enabled: 1, regions, datacenters, worlds, kinds, expansions, fates, updated_at };
+            if (old && !q.includes('expansions = VALUES')) row.expansions = old.expansions; // not given: kept
+            if (old && !q.includes('fates = VALUES')) row.fates = old.fates;
+            db.users.set(user_id, row);
             return [{}];
         }
         if (q.startsWith('INSERT INTO hunt_guild_settings')) {
-            const [guild_id, channel_id, role_id, regions, datacenters, worlds, kinds, updated_by, updated_at] = p;
-            db.guilds.set(guild_id, { guild_id, enabled: 1, channel_id, role_id, regions, datacenters, worlds, kinds, updated_by, updated_at });
+            const [guild_id, channel_id, role_id, regions, datacenters, worlds, kinds, expansions, fates, updated_by, updated_at] = p;
+            const old = db.guilds.get(guild_id);
+            const row = { guild_id, enabled: 1, channel_id, role_id, regions, datacenters, worlds, kinds, expansions, fates, updated_by, updated_at };
+            if (old && !q.includes('expansions = VALUES')) row.expansions = old.expansions;
+            if (old && !q.includes('fates = VALUES')) row.fates = old.fates;
+            db.guilds.set(guild_id, row);
             return [{}];
         }
         if (q.startsWith('UPDATE hunt_user_settings SET enabled = 0')) { const r = db.users.get(p[1]); if (r) r.enabled = 0; return [{}]; }
@@ -109,7 +122,7 @@ function makeChannel(id, extra = {}) {
     return {
         id, guild: extra.guild || null,
         async send(payload) {
-            const m = { id: 'm' + discord.nextMsg++, channelId: id, content: payload.content, allowedMentions: payload.allowedMentions, edits: [] };
+            const m = { id: 'm' + discord.nextMsg++, channelId: id, content: payload.content, embeds: payload.embeds, allowedMentions: payload.allowedMentions, edits: [] };
             discord.messages.set(m.id, m);
             return m;
         },
@@ -118,6 +131,7 @@ function makeChannel(id, extra = {}) {
                 const m = discord.messages.get(messageId);
                 if (!m) { const e = new Error('Unknown Message'); e.code = 10008; throw e; }
                 m.content = payload.content;
+                m.embeds = payload.embeds;
                 m.edits.push(payload);
                 return m;
             }
@@ -153,7 +167,7 @@ hunt._setDeps({ pool, dmStatus, client, now: () => clock.now });
 const cmd = require('../commands/hunt');
 
 function resetAll() {
-    db.users.clear(); db.guilds.clear(); db.sent = []; db.sql = [];
+    db.users.clear(); db.guilds.clear(); db.sent = []; db.sql = []; db.columns = null; db.alterFail = null;
     discord.messages.clear(); discord.blocked.clear(); discord.closed.clear(); discord.dmFails = []; discord.dmOk = [];
     channels.clear();
     channels.set('c-hunt', makeChannel('c-hunt', { guild: { id: 'g1' } }));
@@ -270,6 +284,8 @@ test('Just me: regions, data centers and worlds (one data center at a time, othe
     assert.deepEqual(JSON.parse(row.datacenters), ['Aether']);
     assert.deepEqual(JSON.parse(row.worlds).sort(), ['Alexander', 'Anima']);
     assert.deepEqual(JSON.parse(row.kinds), ['S']);
+    assert.deepEqual(JSON.parse(row.expansions), ['all'], 'expansions: All by default');
+    assert.deepEqual(JSON.parse(row.fates), [], 'boss FATEs off: [] like the website');
     assert.equal(db.guilds.size, 0, 'server settings untouched');
 });
 
@@ -280,6 +296,9 @@ test('This server: channel where /hunt was used by default, another channel can 
     let s = await click(i, screen, 'server');
     s = await click(i, s, 'dc', ['Mana']);
     s = await click(i, s, 'next');
+    assert.equal(idOf(s, 'save'), null, 'server: screen 3 has Next, not Save');
+    assert.equal(idOf(s, 'channel'), null);
+    s = await click(i, s, 'post');
     assert.equal(component(s, 'channel').set.setDefaultChannels, 'c-here', 'default = channel where /hunt was used');
     assert.ok(component(s, 'role'), 'role menu');
     assert.ok(s.components.length <= 5);
@@ -302,6 +321,7 @@ test('the @everyone role is not used as ping role; bot without access to the cha
     let s = await click(i, screen, 'server');
     s = await click(i, s, 'region', ['NA']);
     s = await click(i, s, 'next');
+    s = await click(i, s, 'post');
     s = await click(i, s, 'role', ['g1']);
     assert.match(s.content, /Role to ping: none/);
     s = await click(i, s, 'save');
@@ -315,6 +335,7 @@ test('Both saves the same choices to personal and server; /hunt again shows them
     let s = await click(i, screen, 'both');
     s = await click(i, s, 'region', ['EU']);
     s = await click(i, s, 'next');
+    s = await click(i, s, 'post');
     s = await click(i, s, 'save');
     assert.ok(s.content.includes(t('en', 'hunt.saved.me')) && s.content.includes(t('en', 'hunt.saved.server', { channelId: 'c-here' })));
     assert.deepEqual(JSON.parse(db.users.get('u1').regions), ['EU']);
@@ -387,15 +408,34 @@ test('matching: world, data center, region, kind (S covers SS), off', () => {
     assert.ok(!hunt.matches(S({ enabled: false, worlds: ['Anima'] }), spawn()));
 });
 
-test('ping text: short, instance, coordinates; names from the feed are cleaned', () => {
-    const text = hunt.buildText(spawn({ instance: 2 }), 'en');
-    assert.match(text, /^🦖 \*\*S rank:\*\* Leucrotta — Anima \(Mana\) · Azys Lla i2 · X 12\.3 Y 4\.5\n🕒 Spawned <t:\d+:R>$/);
-    assert.match(hunt.buildText(spawn({ kind: 'FATE', mobName: 'Archaeotania', x: null, y: null }), 'en'), /^🦖 \*\*Boss FATE:\*\* Archaeotania — Anima \(Mana\) · Azys Lla\n/);
-    assert.match(hunt.buildText(spawn({ kind: 'SS' }), 'en'), /\*\*SS rank:\*\*/);
-    const bad = hunt.buildText(spawn({ mobName: '**@everyone** <@&123>\nhi [x](http://y)' }), 'en');
-    assert.ok(!bad.includes('@everyone') && !bad.includes('<@&') && !bad.includes('**@') && !bad.includes('](http'));
-    assert.equal(bad.split('\n').length, 2);
-    assert.match(hunt.buildText(spawn(), 'ja'), /Sモブ/);
+test('ping embed: title, colour, [DC] world, place, spawned; names from the feed are cleaned', () => {
+    const e = hunt.buildEmbed(spawn({ instance: 2 }), 'en');
+    assert.equal(e.title, '🦖 S rank: Leucrotta');
+    assert.equal(e.color, 0xe74c3c);
+    assert.match(e.description, /^🌍 \[Mana\] Anima\n📍 Azys Lla · instance 2 · X 12\.3 Y 4\.5\n🕒 Spawned <t:\d+:R>$/);
+    const f = hunt.buildEmbed(spawn({ kind: 'FATE', mobName: 'Archaeotania', x: null, y: null }), 'en');
+    assert.equal(f.title, '🦖 Boss FATE: Archaeotania');
+    assert.equal(f.color, 0x9b59b6);
+    assert.match(f.description, /\n📍 Azys Lla\n/, 'unknown instance / coordinates left out');
+    assert.equal(hunt.buildEmbed(spawn({ kind: 'SS' }), 'en').title, '🦖 SS rank: Leucrotta');
+    assert.match(hunt.buildEmbed(spawn({ dataCenter: undefined, worldName: 'Nowhere', zoneName: null, x: null }), 'en').description, /^🌍 Nowhere\n📍 \?\n/);
+    const bad = hunt.buildEmbed(spawn({ mobName: '**@everyone** <@&123>\nhi [x](http://y)~~' }), 'en');
+    assert.ok(!bad.title.includes('@everyone') && !bad.title.includes('<@&') && !bad.title.includes('](http') && !bad.title.includes('~') && !bad.title.includes('\n'));
+    assert.match(hunt.buildEmbed(spawn(), 'ja').title, /Sモブ/);
+    for (const l of ['fr', 'de', 'ja']) assert.ok(!/\{\w+\}/.test(JSON.stringify(hunt.buildEmbed(spawn({ instance: 1 }), l, { status: 'killed', deathTime: new Date() }))));
+
+    const k = hunt.buildEmbed(spawn({ instance: 2 }), 'en', { status: 'killed', deathTime: new Date(clock.now) });
+    assert.equal(k.title, '🦖 S rank: Leucrotta ✅ Killed');
+    assert.equal(k.color, 0x95a5a6);
+    const kl = k.description.split('\n');
+    assert.equal(kl.length, 4);
+    for (const l of kl.slice(0, 3)) assert.match(l, /^~~.+~~$/, 'struck through');
+    assert.equal(kl[3], '✅ Killed <t:' + Math.floor(clock.now / 1000) + ':R>');
+    const x = hunt.buildEmbed(spawn(), 'en', { status: 'false' });
+    assert.equal(x.title, '🦖 S rank: Leucrotta ❌ False report');
+    assert.equal(x.color, 0x95a5a6);
+    assert.equal(x.description.split('\n')[3], '❌ False report');
+    assert.match(x.description.split('\n')[0], /^~~🌍/);
 });
 
 // ---------- dispatcher ----------
@@ -415,9 +455,11 @@ test('spawn: DM to matching users and post in matching server channels (role pin
     assert.equal(m.length, 2);
     const dm = m.find(x => x.channelId === 'dm-dm1');
     const ch = m.find(x => x.channelId === 'c-hunt');
-    assert.match(dm.content, /S-Rang/, 'DM in the user language');
+    assert.match(dm.embeds[0].title, /S-Rang/, 'DM in the user language');
+    assert.equal(dm.content, undefined, 'DM: embed only');
     assert.deepEqual(dm.allowedMentions, { parse: [] });
-    assert.ok(ch.content.startsWith('<@&r1> '));
+    assert.equal(ch.content, '<@&r1>', 'role mention outside the embed');
+    assert.equal(ch.embeds[0].title, '🦖 S rank: Leucrotta');
     assert.deepEqual(ch.allowedMentions, { parse: [], roles: ['r1'] });
     assert.equal(db.sent.length, 2);
     assert.deepEqual(discord.dmOk, ['dm1']);
@@ -432,19 +474,20 @@ test('location / death / false report edit every sent message; then the report i
     resetAll(); saveSettings();
     await hunt.onReport(spawn());
     await hunt.onReport({ status: 'location', id: 'leucrotta|anima|0', x: 20.06, y: 30 });
-    for (const m of msgs()) { assert.match(m.content, /X 20\.1 Y 30\.0/); assert.deepEqual(m.edits.at(-1).allowedMentions, { parse: [] }, 'edits never ping again'); }
-    assert.ok(msgs().find(x => x.channelId === 'c-hunt').content.startsWith('<@&r1> '), 'role text kept');
+    for (const m of msgs()) { assert.match(m.embeds[0].description, /X 20\.1 Y 30\.0/); assert.deepEqual(m.edits.at(-1).allowedMentions, { parse: [] }, 'edits never ping again'); }
+    assert.equal(msgs().find(x => x.channelId === 'c-hunt').content, '<@&r1>', 'role text kept');
+    assert.equal(msgs().find(x => x.channelId === 'dm-dm1').content, '');
 
     const killedAt = new Date(clock.now);
     await hunt.onReport({ status: 'death', id: 'leucrotta|anima|0', time: killedAt });
-    for (const m of msgs()) assert.ok(m.content.endsWith('✅ Killed <t:' + Math.floor(killedAt.getTime() / 1000) + ':R>'));
+    for (const m of msgs()) assert.ok(m.embeds[0].description.endsWith('✅ Killed <t:' + Math.floor(killedAt.getTime() / 1000) + ':R>'));
     assert.equal(db.sent.length, 0, 'rows deleted');
     assert.equal(hunt._active.size, 0, 'forgotten');
 
     await hunt.onReport(spawn({ id: 'f|anima|0' }));
     const before = msgs().length;
     await hunt.onReport({ status: 'false', id: 'f|anima|0' });
-    const falseOnes = msgs().filter(m => m.content.endsWith(t('en', 'hunt.msg.falseReport')));
+    const falseOnes = msgs().filter(m => m.embeds[0].description.endsWith(t('en', 'hunt.msg.falseReport')));
     assert.equal(falseOnes.length, 2);
     assert.equal(msgs().length, before);
     assert.equal(db.sent.length, 0);
@@ -460,8 +503,8 @@ test('after a restart (memory empty): spawn is not sent again and death still ed
     await hunt.onReport({ status: 'location', id: 'leucrotta|anima|0', x: 1, y: 2 });
     hunt._active.clear();
     await hunt.onReport({ status: 'death', id: 'leucrotta|anima|0', time: new Date(clock.now) });
-    for (const m of msgs()) { assert.match(m.content, / i3 · X 1\.0 Y 2\.0/); assert.match(m.content, /✅ Killed/); }
-    assert.ok(msgs().find(x => x.channelId === 'c-hunt').content.startsWith('<@&r1> '));
+    for (const m of msgs()) { assert.match(m.embeds[0].description, / instance 3 · X 1\.0 Y 2\.0/); assert.match(m.embeds[0].title, /✅ Killed/); }
+    assert.equal(msgs().find(x => x.channelId === 'c-hunt').content, '<@&r1>');
     assert.equal(db.sent.length, 0);
 });
 
@@ -477,7 +520,7 @@ test('killed while pings were still being sent: those pings are brought up to da
     release();
     await p;
     client.users.fetch = origFetch;
-    for (const m of msgs()) assert.match(m.content, /✅ Killed/);
+    for (const m of msgs()) assert.match(m.embeds[0].title, /✅ Killed/);
     assert.equal(db.sent.length, 0);
 });
 
@@ -519,6 +562,214 @@ test('bad reports are ignored', async () => {
     await hunt.onReport({ status: 'location', id: 'nope', x: 'a', y: 1 });
     await hunt.onReport({ status: 'death', id: 'nope' });
     assert.equal(msgs().length, 0);
+});
+
+// ---------- v2: expansion / boss FATE filters, tables, duplicate reports ----------
+test('filters: reading NULL / bad JSON / "all" = All, [] = nothing, unknown values dropped', () => {
+    assert.deepEqual(hunt.parseFilter(null, hunt.EXPANSIONS), ['all']);
+    assert.deepEqual(hunt.parseFilter(undefined, hunt.EXPANSIONS), ['all']);
+    assert.deepEqual(hunt.parseFilter('not json', hunt.EXPANSIONS), ['all']);
+    assert.deepEqual(hunt.parseFilter('{"a":1}', hunt.EXPANSIONS), ['all']);
+    assert.deepEqual(hunt.parseFilter('["3.0","all"]', hunt.EXPANSIONS), ['all']);
+    assert.deepEqual(hunt.parseFilter('[]', hunt.EXPANSIONS), []);
+    assert.deepEqual(hunt.parseFilter('["5.0","9.9","3.0","8.0"]', hunt.EXPANSIONS), ['3.0', '5.0', '8.0']);
+    assert.deepEqual(hunt.parseFilter('["chi","nope"]', hunt.FATE_KEYS), ['chi']);
+    assert.equal(hunt.BOSS_FATES.length, 12);
+    assert.deepEqual(hunt.expansionChoices(Date.parse('2027-02-18T14:59:59Z')), ['2.0', '3.0', '4.0', '5.0', '6.0', '7.0']);
+    assert.deepEqual(hunt.expansionChoices(Date.parse('2027-02-18T15:00:00Z')).at(-1), '8.0');
+});
+
+test('matching: S ranks by expansion, boss FATEs by boss; only for that kind', () => {
+    const w = { worlds: ['Anima'] };
+    assert.ok(hunt.matches(S({ ...w, expansions: ['all'] }), spawn({ expansion: '3.0' })));
+    assert.ok(hunt.matches(S({ ...w, expansions: ['3.0', '5.0'] }), spawn({ expansion: '3.0' })));
+    assert.ok(hunt.matches(S({ ...w, expansions: ['3.0'] }), spawn({ kind: 'SS', expansion: '3.0' })), 'SS too');
+    assert.ok(!hunt.matches(S({ ...w, expansions: ['5.0'] }), spawn({ expansion: '3.0' })));
+    assert.ok(!hunt.matches(S({ ...w, expansions: [] }), spawn({ expansion: '3.0' })), '[] = nothing');
+    assert.ok(!hunt.matches(S({ ...w, expansions: ['3.0'] }), spawn({ expansion: null })), 'unknown expansion: only All');
+    assert.ok(hunt.matches(S({ ...w, expansions: ['all'] }), spawn({ expansion: null })));
+    const fate = o => spawn({ kind: 'FATE', mobName: 'Chi', mobKey: 'chi', expansion: '6.0', ...o });
+    assert.ok(hunt.matches(S({ ...w, fates: ['all'] }), fate()));
+    assert.ok(hunt.matches(S({ ...w, fates: ['chi', 'odin'] }), fate()));
+    assert.ok(!hunt.matches(S({ ...w, fates: ['odin'] }), fate()));
+    assert.ok(!hunt.matches(S({ ...w, fates: [] }), fate()));
+    assert.ok(hunt.matches(S({ ...w, expansions: ['2.0'], fates: ['chi'] }), fate()), 'the expansion filter is only for S ranks');
+    assert.ok(hunt.matches(S({ ...w, expansions: ['3.0'], fates: [] }), spawn({ expansion: '3.0' })), 'the FATE filter is only for boss FATEs');
+});
+
+test('screen 3: expansion and boss FATE menus (All by default, All wins, 8.0 from its date), limits, saved', async () => {
+    resetAll();
+    const { i, screen } = await open({ manage: true });
+    let s = await click(i, screen, 'me');
+    s = await click(i, s, 'region', ['JP']);
+    s = await click(i, s, 'next');
+    const exp = component(s, 'exp'), fates = component(s, 'fates');
+    assert.deepEqual(exp.items.map(o => o.value), ['all', '2.0', '3.0', '4.0', '5.0', '6.0', '7.0'], '8.0 not listed before 2027-02-19 JST');
+    assert.deepEqual(exp.items.filter(o => o.default).map(o => o.value), ['all']);
+    assert.equal(exp.set.setMinValues, 1);
+    assert.equal(fates.items.length, 13);
+    assert.deepEqual(fates.items.filter(o => o.default).map(o => o.value), ['all']);
+    assert.equal(fates.items.find(o => o.value === 'mica_the_magical_mu').label, 'Mica the Magical Mu');
+    assert.equal(fates.items.find(o => o.value === 'chi').description, '6.0');
+    assert.ok(s.components.length <= 5);
+    for (const row of s.components) for (const c of row.items) {
+        if (c.items.length) assert.ok(c.items.length <= 25);
+        if (c.set.setCustomId) assert.ok(c.set.setCustomId.length <= 100);
+    }
+    s = await click(i, s, 'exp', ['all', '3.0']);
+    assert.deepEqual(component(s, 'exp').items.filter(o => o.default).map(o => o.value), ['all'], 'All picked with others = All');
+    s = await click(i, s, 'exp', ['5.0', '3.0']);
+    assert.deepEqual(component(s, 'exp').items.filter(o => o.default).map(o => o.value), ['3.0', '5.0']);
+    s = await click(i, s, 'fates', ['chi', 'odin']);
+    assert.match(s.content, /S ranks \(3\.0, 5\.0\) \+ Boss FATEs \(Odin, Chi\)/);
+    s = await click(i, s, 'kinds', ['FATE']);
+    assert.equal(component(s, 'exp'), null, 'no expansion menu while S ranks are off');
+    s = await click(i, s, 'kinds', ['S', 'FATE']);
+    assert.deepEqual(component(s, 'exp').items.filter(o => o.default).map(o => o.value), ['3.0', '5.0'], 'picks kept');
+    s = await click(i, s, 'fates', []);
+    s = await click(i, s, 'save');
+    assert.ok(s.content.startsWith(t('en', 'hunt.what.needFate')), 'nothing picked: same style as pick at least one');
+    assert.equal(db.users.size, 0);
+    s = await click(i, s, 'fates', ['ttokrrone']);
+    s = await click(i, s, 'save');
+    assert.ok(s.content.includes(t('en', 'hunt.saved.me')));
+    assert.deepEqual(JSON.parse(db.users.get('u1').expansions), ['3.0', '5.0']);
+    assert.deepEqual(JSON.parse(db.users.get('u1').fates), ['ttokrrone']);
+
+    // /hunt again: the summary shows the picks; 8.0 is listed from its date on
+    clock.now = Date.parse('2027-02-18T15:00:00Z');
+    const again = await open({ manage: true });
+    assert.match(again.screen.content, /\*\*Just me:\*\* S ranks \(3\.0, 5\.0\) \+ Boss FATEs \(Ttokrrone\)/);
+    s = await click(again.i, again.screen, 'me');
+    s = await click(again.i, s, 'next');
+    assert.equal(component(s, 'exp').items.at(-1).value, '8.0');
+    s = await click(again.i, s, 'exp', ['8.0']);
+    s = await click(again.i, s, 'save');
+    assert.deepEqual(JSON.parse(db.users.get('u1').expansions), ['8.0']);
+    clock.now = 1_800_000_000_000;
+});
+
+test('server flow: screen 3 checks the picks before screen 4 (where to post)', async () => {
+    resetAll();
+    const { i, screen } = await open({ manage: true });
+    let s = await click(i, screen, 'server');
+    s = await click(i, s, 'region', ['JP']);
+    s = await click(i, s, 'next');
+    s = await click(i, s, 'exp', []);
+    s = await click(i, s, 'post');
+    assert.ok(s.content.startsWith(t('en', 'hunt.what.needExp')));
+    assert.equal(idOf(s, 'channel'), null, 'still on screen 3');
+    s = await click(i, s, 'exp', ['all']);
+    s = await click(i, s, 'post');
+    assert.ok(s.content.includes(t('en', 'hunt.post.title')));
+    assert.equal(s.components.length, 3);
+    s = await click(i, s, 'what');
+    assert.ok(idOf(s, 'kinds'), 'Back goes to screen 3');
+    s = await click(i, s, 'post');
+    s = await click(i, s, 'save');
+    const g = db.guilds.get('g1');
+    assert.deepEqual(JSON.parse(g.expansions), ['all']);
+    assert.deepEqual(JSON.parse(g.fates), ['all']);
+});
+
+test('saving without filters (older caller) keeps the saved ones; a new row gets All', async () => {
+    resetAll();
+    await hunt.saveUser('u9', { regions: ['JP'], kinds: ['S'] });
+    assert.equal(db.users.get('u9').expansions, '["all"]');
+    await hunt.saveUser('u9', { regions: ['JP'], kinds: ['S'], expansions: ['4.0'], fates: [] });
+    await hunt.saveUser('u9', { regions: ['NA'], kinds: ['S'] });
+    assert.equal(db.users.get('u9').expansions, '["4.0"]');
+    assert.equal(db.users.get('u9').fates, '[]');
+    assert.equal(db.users.get('u9').regions, '["NA"]');
+    const sql = db.sql.filter(q => q.startsWith('INSERT INTO hunt_user_settings'));
+    assert.ok(sql[1].includes('expansions = VALUES(expansions)') && !sql[2].includes('expansions = VALUES'));
+});
+
+test('tables: the new columns are added only when missing; a column added meanwhile (1060) is fine', async () => {
+    assert.match(hunt.USER_DDL, /kinds VARCHAR\(32\) NOT NULL DEFAULT '\["S","FATE"\]',\n {4}expansions TEXT NULL,\n {4}fates TEXT NULL,\n/);
+    assert.match(hunt.GUILD_DDL, /kinds VARCHAR\(32\) NOT NULL DEFAULT '\["S","FATE"\]',\n {4}expansions TEXT NULL,\n {4}fates TEXT NULL,\n/);
+    assert.deepEqual(hunt.COLUMN_ADDS.map(c => c.sql), [
+        'ALTER TABLE hunt_user_settings ADD COLUMN expansions TEXT NULL',
+        'ALTER TABLE hunt_user_settings ADD COLUMN fates TEXT NULL',
+        'ALTER TABLE hunt_guild_settings ADD COLUMN expansions TEXT NULL',
+        'ALTER TABLE hunt_guild_settings ADD COLUMN fates TEXT NULL'
+    ]);
+    resetAll();
+    await hunt.getUser('x');
+    assert.equal(db.sql.filter(q => q.startsWith('ALTER')).length, 0, 'columns there: no ALTER');
+    assert.ok(db.sql.some(q => q.includes('TABLE_SCHEMA = DATABASE()')));
+
+    resetAll();
+    db.columns = { hunt_user_settings: ['expansions'], hunt_guild_settings: [] };
+    await hunt.getUser('x');
+    assert.deepEqual(db.sql.filter(q => q.startsWith('ALTER')), [
+        'ALTER TABLE hunt_user_settings ADD COLUMN fates TEXT NULL',
+        'ALTER TABLE hunt_guild_settings ADD COLUMN expansions TEXT NULL',
+        'ALTER TABLE hunt_guild_settings ADD COLUMN fates TEXT NULL'
+    ]);
+
+    resetAll();
+    db.columns = { hunt_user_settings: [], hunt_guild_settings: [] };
+    db.alterFail = Object.assign(new Error('Duplicate column name'), { errno: 1060, code: 'ER_DUP_FIELDNAME' });
+    assert.equal(await hunt.getUser('x'), null, 'no error');
+
+    resetAll();
+    db.columns = { hunt_user_settings: [], hunt_guild_settings: [] };
+    db.alterFail = Object.assign(new Error('other'), { errno: 1142 });
+    await assert.rejects(hunt.getUser('x'), /other/, 'other errors are not hidden');
+});
+
+test('spawn filters: only users / servers whose expansions or bosses match get the ping', async () => {
+    resetAll();
+    db.users.set('a', { user_id: 'a', enabled: 1, regions: '["JP"]', datacenters: '[]', worlds: '[]', kinds: '["S","FATE"]', expansions: '["3.0"]', fates: '["odin"]' });
+    db.users.set('b', { user_id: 'b', enabled: 1, regions: '["JP"]', datacenters: '[]', worlds: '[]', kinds: '["S","FATE"]', expansions: '["7.0"]', fates: '["chi"]' });
+    db.users.set('c', { user_id: 'c', enabled: 1, regions: '["JP"]', datacenters: '[]', worlds: '[]', kinds: '["S","FATE"]' }); // before v2: NULL = All
+    await hunt.onReport(spawn({ mobKey: 'leucrotta', expansion: '3.0' }));
+    assert.deepEqual(msgs().map(m => m.channelId).sort(), ['dm-a', 'dm-c']);
+    await hunt.onReport(spawn({ id: 'chi|anima|0', kind: 'FATE', mobName: 'Chi', mobKey: 'chi', expansion: '6.0' }));
+    assert.deepEqual(msgs().slice(2).map(m => m.channelId).sort(), ['dm-b', 'dm-c']);
+});
+
+test('several feed accounts: the same location, death or false report twice edits once; a late copy of the spawn is ignored', async () => {
+    resetAll(); saveSettings();
+    await hunt.onReport(spawn());
+    await hunt.onReport(spawn());
+    assert.equal(msgs().length, 2);
+    await hunt.onReport({ status: 'location', id: 'leucrotta|anima|0', x: 20, y: 30 });
+    await hunt.onReport({ status: 'location', id: 'leucrotta|anima|0', x: 20.04, y: 30 });
+    for (const m of msgs()) assert.equal(m.edits.length, 1, 'same place again: no second edit');
+    const killedAt = new Date(clock.now);
+    await Promise.all([
+        hunt.onReport({ status: 'death', id: 'leucrotta|anima|0', time: killedAt }),
+        hunt.onReport({ status: 'death', id: 'leucrotta|anima|0', time: killedAt })
+    ]);
+    for (const m of msgs()) assert.equal(m.edits.length, 2, 'killed: edited once');
+    await hunt.onReport({ status: 'false', id: 'leucrotta|anima|0' });
+    for (const m of msgs()) { assert.equal(m.edits.length, 2); assert.match(m.embeds[0].title, /✅ Killed/); }
+    await hunt.onReport({ status: 'location', id: 'leucrotta|anima|0', x: 1, y: 1 });
+    for (const m of msgs()) assert.equal(m.edits.length, 2);
+
+    await hunt.onReport(spawn()); // a late copy (spawned before it was killed)
+    assert.equal(msgs().length, 2, 'not pinged again');
+    clock.now += 60 * 60 * 1000;
+    await hunt.onReport(spawn({ time: new Date(clock.now) })); // a real new spawn later
+    assert.equal(msgs().length, 4);
+});
+
+test('pings sent before v2 (plain text) become the embed when edited', async () => {
+    resetAll();
+    channels.set('dm-old', makeChannel('dm-old'));
+    const oldDm = await channels.get('dm-old').send({ content: '🦖 **S rank:** Leucrotta — Anima (Mana) · Azys Lla\n🕒 Spawned <t:1:R>' });
+    const oldCh = await channels.get('c-hunt').send({ content: '<@&r1> 🦖 **S rank:** Leucrotta — Anima (Mana) · Azys Lla\n🕒 Spawned <t:1:R>' });
+    const json = JSON.stringify({ ...spawn(), time: new Date(clock.now - 60000).toISOString() });
+    db.sent.push({ id: db.nextId++, report_id: 'leucrotta|anima|0', target_type: 'user', target_id: 'old', channel_id: 'dm-old', message_id: oldDm.id, lang: 'en', role_id: null, report_json: json, created_at: 1, updated_at: clock.now });
+    db.sent.push({ id: db.nextId++, report_id: 'leucrotta|anima|0', target_type: 'channel', target_id: 'g1', channel_id: 'c-hunt', message_id: oldCh.id, lang: 'en', role_id: 'r1', report_json: json, created_at: 1, updated_at: clock.now });
+    await hunt.onReport({ status: 'death', id: 'leucrotta|anima|0', time: new Date(clock.now) });
+    assert.equal(oldDm.content, '');
+    assert.equal(oldDm.embeds[0].title, '🦖 S rank: Leucrotta ✅ Killed');
+    assert.equal(oldCh.content, '<@&r1>');
+    assert.equal(oldCh.embeds[0].color, 0x95a5a6);
+    assert.deepEqual(oldCh.edits[0].allowedMentions, { parse: [] });
 });
 
 // ---------- the private feed ----------

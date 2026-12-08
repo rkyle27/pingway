@@ -38,6 +38,9 @@
     "title": "**What to ping?**",
     "kinds": "Ping for: {list}",
     "kindsPh": "S ranks / Boss FATEs",
+    "expPh": "S ranks: expansions",
+    "fatesPh": "Boss FATEs",
+    "all": "All",
     "channel": "Channel: <#{channelId}>",
     "noChannel": "Channel: —",
     "role": "Role to ping: <@&{roleId}>",
@@ -45,8 +48,13 @@
     "channelPh": "Channel for the pings",
     "rolePh": "Role to ping (optional)",
     "needKind": "Pick S ranks, Boss FATEs or both.",
+    "needExp": "Pick at least one expansion for S ranks.",
+    "needFate": "Pick at least one boss FATE.",
     "needChannel": "Pick a channel.",
     "channelPerms": "I can't post in <#{channelId}>. I need **View Channel** and **Send Messages** there, or pick another channel."
+  },
+  "post": {
+    "title": "**Where to post?**"
   },
   "kinds": {
     "S": "S ranks",
@@ -74,9 +82,11 @@
     "S": "S rank",
     "SS": "SS rank",
     "FATE": "Boss FATE",
-    "line": "🦖 **{kind}:** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "title": "🦖 {kind}: {mob}",
+    "instance": "instance {n}",
     "spawned": "🕒 Spawned {time}",
     "killed": "✅ Killed {time}",
+    "killedTag": "✅ Killed",
     "falseReport": "❌ False report"
   }
 }

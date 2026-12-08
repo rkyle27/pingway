@@ -38,6 +38,9 @@
     "title": "**Wofür Alarme?**",
     "kinds": "Alarme für: {list}",
     "kindsPh": "S-Ränge / Boss-FATEs",
+    "expPh": "S-Ränge: Erweiterungen",
+    "fatesPh": "Boss-FATEs",
+    "all": "Alle",
     "channel": "Kanal: <#{channelId}>",
     "noChannel": "Kanal: —",
     "role": "Rolle erwähnen: <@&{roleId}>",
@@ -45,8 +48,13 @@
     "channelPh": "Kanal für die Alarme",
     "rolePh": "Rolle erwähnen (optional)",
     "needKind": "Wähle S-Ränge, Boss-FATEs oder beides.",
+    "needExp": "Wähle mindestens eine Erweiterung für S-Ränge.",
+    "needFate": "Wähle mindestens ein Boss-FATE.",
     "needChannel": "Wähle einen Kanal.",
     "channelPerms": "Ich kann in <#{channelId}> nicht schreiben. Ich brauche dort **Kanal ansehen** und **Nachrichten senden**, oder wähle einen anderen Kanal."
+  },
+  "post": {
+    "title": "**Wo posten?**"
   },
   "kinds": {
     "S": "S-Ränge",
@@ -74,9 +82,11 @@
     "S": "S-Rang",
     "SS": "SS-Rang",
     "FATE": "Boss-FATE",
-    "line": "🦖 **{kind}:** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "title": "🦖 {kind}: {mob}",
+    "instance": "Instanz {n}",
     "spawned": "🕒 Erschienen {time}",
     "killed": "✅ Besiegt {time}",
+    "killedTag": "✅ Besiegt",
     "falseReport": "❌ Fehlmeldung"
   }
 }

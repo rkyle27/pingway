@@ -38,6 +38,9 @@
     "title": "**何を通知する？**",
     "kinds": "通知: {list}",
     "kindsPh": "Sモブ / ボスFATE",
+    "expPh": "Sモブ: 拡張パッケージ",
+    "fatesPh": "ボスFATE",
+    "all": "すべて",
     "channel": "チャンネル: <#{channelId}>",
     "noChannel": "チャンネル: —",
     "role": "メンションするロール: <@&{roleId}>",
@@ -45,8 +48,13 @@
     "channelPh": "通知を送るチャンネル",
     "rolePh": "メンションするロール（任意）",
     "needKind": "Sモブ、ボスFATE、または両方を選んでください。",
+    "needExp": "Sモブの拡張パッケージを1つ以上選んでください。",
+    "needFate": "ボスFATEを1つ以上選んでください。",
     "needChannel": "チャンネルを選んでください。",
     "channelPerms": "<#{channelId}> に投稿できません。そこで **チャンネルを見る** と **メッセージを送信** の権限が必要です。別のチャンネルを選ぶこともできます。"
+  },
+  "post": {
+    "title": "**どこに投稿する？**"
   },
   "kinds": {
     "S": "Sモブ",
@@ -74,9 +82,11 @@
     "S": "Sモブ",
     "SS": "SSモブ",
     "FATE": "ボスFATE",
-    "line": "🦖 **{kind}:** {mob} — {world}{dc} · {zone}{instance}{coords}",
+    "title": "🦖 {kind}: {mob}",
+    "instance": "インスタンス{n}",
     "spawned": "🕒 出現 {time}",
     "killed": "✅ 討伐 {time}",
+    "killedTag": "✅ 討伐",
     "falseReport": "❌ 誤報"
   }
 }

@@ -2,7 +2,8 @@
 //   1) Where should hunt pings go? Just me (DM) / This server / Both  (+ Turn off)
 //      The server part is only for members with Manage Server or Administrator.
 //   2) Which worlds? regions / data centers (all their worlds) / single worlds, picked one data center at a time
-//   3) What to ping? S ranks / Boss FATEs, and for the server: channel (default: where /hunt was used) and optional role
+//   3) What to ping? S ranks (filtered by expansion) / Boss FATEs (filtered by boss)
+//   4) This server / Both only: where to post? channel (default: where /hunt was used) and optional role
 // Personal and server settings are kept separately (utils/hunt.js). Discord limits: 5 rows, 25 options per menu.
 'use strict';
 
@@ -31,8 +32,17 @@ function button(s, action, label, style = ButtonStyle.Secondary) {
 
 function list(lang, arr) { return arr.length ? arr.join(', ') : t(lang, 'hunt.none'); }
 
-function kindsText(lang, kinds) {
-    return kinds.length ? kinds.map(k => t(lang, 'hunt.kinds.' + k)).join(' + ') : t(lang, 'hunt.none');
+const isAll = list => !Array.isArray(list) || list.includes('all');
+function fateName(key) { const b = hunt.BOSS_FATES.find(x => x.key === key); return b ? b.name : key; }
+// "S ranks (3.0, 5.0) + Boss FATEs (Chi, Odin)": the picks are only shown when they are not All
+function kindsText(lang, kinds, expansions, fates) {
+    if (!kinds.length) return t(lang, 'hunt.none');
+    return kinds.map(k => {
+        let text = t(lang, 'hunt.kinds.' + k);
+        const picks = k === 'S' ? expansions : fates;
+        if (!isAll(picks)) text += ' (' + (picks.length ? (k === 'S' ? picks : picks.map(fateName)).join(', ') : t(lang, 'hunt.none')) + ')';
+        return text;
+    }).join(' + ');
 }
 function areaText(lang, s) {
     const parts = [];
@@ -43,7 +53,7 @@ function areaText(lang, s) {
 }
 function summary(lang, s, server) {
     if (!s || !s.enabled) return t(lang, 'hunt.off');
-    let text = kindsText(lang, s.kinds) + ' · ' + areaText(lang, s);
+    let text = kindsText(lang, s.kinds, s.expansions, s.fates) + ' · ' + areaText(lang, s);
     if (server && s.channelId) text += ' · <#' + s.channelId + '>';
     if (server && s.roleId) text += ' · <@&' + s.roleId + '>';
     return text;
@@ -125,31 +135,71 @@ function whatScreen(lang, s, notice) {
     const lines = [];
     if (notice) lines.push(notice, '');
     lines.push(t(lang, 'hunt.what.title'));
-    lines.push(t(lang, 'hunt.what.kinds', { list: kindsText(lang, s.kinds) }));
-    if (server) {
-        lines.push(s.channelId ? t(lang, 'hunt.what.channel', { channelId: s.channelId }) : t(lang, 'hunt.what.noChannel'));
-        lines.push(s.roleId ? t(lang, 'hunt.what.role', { roleId: s.roleId }) : t(lang, 'hunt.what.noRole'));
-    }
+    lines.push(t(lang, 'hunt.what.kinds', { list: kindsText(lang, s.kinds, s.expansions, s.fates) }));
     const rows = [new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId(id(s, 'kinds')).setPlaceholder(t(lang, 'hunt.what.kindsPh'))
             .setMinValues(1).setMaxValues(hunt.KINDS.length)
             .addOptions(hunt.KINDS.map(k => ({ label: t(lang, 'hunt.kinds.' + k), value: k, default: s.kinds.includes(k) })))
     )];
-    if (server) {
-        const ch = new ChannelSelectMenuBuilder().setCustomId(id(s, 'channel')).setPlaceholder(t(lang, 'hunt.what.channelPh'))
-            .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setMinValues(1).setMaxValues(1);
-        if (s.channelId) ch.setDefaultChannels(s.channelId);
-        const role = new RoleSelectMenuBuilder().setCustomId(id(s, 'role')).setPlaceholder(t(lang, 'hunt.what.rolePh'))
-            .setMinValues(0).setMaxValues(1);
-        if (s.roleId) role.setDefaultRoles(s.roleId);
-        rows.push(new ActionRowBuilder().addComponents(ch), new ActionRowBuilder().addComponents(role));
+    // Discord menus cannot grey options out: 8.0 is listed from its date on; with All picked only All is ticked
+    if (s.kinds.includes('S')) {
+        const all = isAll(s.expansions);
+        const opts = [{ label: t(lang, 'hunt.what.all'), value: 'all', default: all }]
+            .concat(hunt.expansionChoices().map(e => ({ label: e, value: e, default: !all && s.expansions.includes(e) })));
+        rows.push(new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder().setCustomId(id(s, 'exp')).setPlaceholder(t(lang, 'hunt.what.expPh'))
+                .setMinValues(1).setMaxValues(opts.length).addOptions(opts)
+        ));
+    }
+    if (s.kinds.includes('FATE')) {
+        const all = isAll(s.fates);
+        const opts = [{ label: t(lang, 'hunt.what.all'), value: 'all', default: all }]
+            .concat(hunt.BOSS_FATES.map(b => ({ label: b.name, value: b.key, description: b.expansion, default: !all && s.fates.includes(b.key) })));
+        rows.push(new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder().setCustomId(id(s, 'fates')).setPlaceholder(t(lang, 'hunt.what.fatesPh'))
+                .setMinValues(1).setMaxValues(opts.length).addOptions(opts)
+        ));
     }
     rows.push(new ActionRowBuilder().addComponents(
         button(s, 'area', t(lang, 'hunt.back')),
-        button(s, 'save', t(lang, 'hunt.save'), ButtonStyle.Success),
+        server ? button(s, 'post', t(lang, 'hunt.next'), ButtonStyle.Primary) : button(s, 'save', t(lang, 'hunt.save'), ButtonStyle.Success),
         button(s, 'cancel', t(lang, 'hunt.cancel'))
     ));
     return { content: lines.join('\n'), components: rows };
+}
+
+function postScreen(lang, s, notice) {
+    const lines = [];
+    if (notice) lines.push(notice, '');
+    lines.push(t(lang, 'hunt.post.title'));
+    lines.push(s.channelId ? t(lang, 'hunt.what.channel', { channelId: s.channelId }) : t(lang, 'hunt.what.noChannel'));
+    lines.push(s.roleId ? t(lang, 'hunt.what.role', { roleId: s.roleId }) : t(lang, 'hunt.what.noRole'));
+    const ch = new ChannelSelectMenuBuilder().setCustomId(id(s, 'channel')).setPlaceholder(t(lang, 'hunt.what.channelPh'))
+        .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setMinValues(1).setMaxValues(1);
+    if (s.channelId) ch.setDefaultChannels(s.channelId);
+    const role = new RoleSelectMenuBuilder().setCustomId(id(s, 'role')).setPlaceholder(t(lang, 'hunt.what.rolePh'))
+        .setMinValues(0).setMaxValues(1);
+    if (s.roleId) role.setDefaultRoles(s.roleId);
+    return {
+        content: lines.join('\n'),
+        components: [
+            new ActionRowBuilder().addComponents(ch),
+            new ActionRowBuilder().addComponents(role),
+            new ActionRowBuilder().addComponents(
+                button(s, 'what', t(lang, 'hunt.back')),
+                button(s, 'save', t(lang, 'hunt.save'), ButtonStyle.Success),
+                button(s, 'cancel', t(lang, 'hunt.cancel'))
+            )
+        ]
+    };
+}
+
+// Screen 3 checks: at least one kind, and at least one expansion / boss FATE for the kinds that are on
+function whatProblem(lang, s) {
+    if (!s.kinds.length) return t(lang, 'hunt.what.needKind');
+    if (s.kinds.includes('S') && !s.expansions.length) return t(lang, 'hunt.what.needExp');
+    if (s.kinds.includes('FATE') && !s.fates.length) return t(lang, 'hunt.what.needFate');
+    return null;
 }
 
 // ---------- flow ----------
@@ -161,6 +211,8 @@ function loadScope(s, scope) {
     s.datacenters = from ? from.datacenters.slice() : [];
     s.worlds = from ? from.worlds.slice() : [];
     s.kinds = from && from.kinds.length ? from.kinds.slice() : hunt.KINDS.slice();
+    s.expansions = from && from.expansions && from.expansions.length ? from.expansions.slice() : ['all'];
+    s.fates = from && from.fates && from.fates.length ? from.fates.slice() : ['all'];
     s.channelId = (server && server.channelId) || s.usedInChannelId;
     s.roleId = server ? server.roleId : null;
     s.browseDc = null;
@@ -251,14 +303,29 @@ async function handleInteraction(interaction) {
             return interaction.update(areaScreen(lang, s));
         case 'kinds':
             s.kinds = hunt.KINDS.filter(k => interaction.values.includes(k));
+            if (!s.expansions.length) s.expansions = ['all'];
+            if (!s.fates.length) s.fates = ['all'];
             return interaction.update(whatScreen(lang, s));
+        case 'exp': // All picked together with others = All
+            s.expansions = hunt.cleanFilter(interaction.values, hunt.EXPANSIONS);
+            return interaction.update(whatScreen(lang, s));
+        case 'fates':
+            s.fates = hunt.cleanFilter(interaction.values, hunt.FATE_KEYS);
+            return interaction.update(whatScreen(lang, s));
+        case 'what':
+            return interaction.update(whatScreen(lang, s));
+        case 'post': {
+            const problem = whatProblem(lang, s);
+            if (problem) return interaction.update(whatScreen(lang, s, problem));
+            return interaction.update(postScreen(lang, s));
+        }
         case 'channel':
             s.channelId = interaction.values[0] || s.channelId;
-            return interaction.update(whatScreen(lang, s));
+            return interaction.update(postScreen(lang, s));
         case 'role': {
             const r = interaction.values[0] || null;
             s.roleId = r && r !== s.guildId ? r : null; // @everyone is not a ping role
-            return interaction.update(whatScreen(lang, s));
+            return interaction.update(postScreen(lang, s));
         }
         case 'save':
             return save(interaction, lang, s);
@@ -268,20 +335,26 @@ async function handleInteraction(interaction) {
 }
 
 async function save(interaction, lang, s) {
-    if (!s.kinds.length) return interaction.update(whatScreen(lang, s, t(lang, 'hunt.what.needKind')));
+    const problem = whatProblem(lang, s);
+    if (problem) return interaction.update(whatScreen(lang, s, problem));
     const server = s.scope !== 'me';
     if (server) {
-        if (!canManage(interaction)) return interaction.update(whatScreen(lang, s, t(lang, 'hunt.noPerm')));
-        if (!s.channelId) return interaction.update(whatScreen(lang, s, t(lang, 'hunt.what.needChannel')));
+        if (!canManage(interaction)) return interaction.update(postScreen(lang, s, t(lang, 'hunt.noPerm')));
+        if (!s.channelId) return interaction.update(postScreen(lang, s, t(lang, 'hunt.what.needChannel')));
         const guild = interaction.guild;
         const channel = guild && (guild.channels.cache.get(s.channelId) || await guild.channels.fetch(s.channelId).catch(() => null));
         const me = guild && guild.members && guild.members.me;
         const perms = channel && me && typeof channel.permissionsFor === 'function' ? channel.permissionsFor(me) : null;
         if (!perms || !perms.has(PermissionFlagsBits.ViewChannel) || !perms.has(PermissionFlagsBits.SendMessages)) {
-            return interaction.update(whatScreen(lang, s, t(lang, 'hunt.what.channelPerms', { channelId: s.channelId })));
+            return interaction.update(postScreen(lang, s, t(lang, 'hunt.what.channelPerms', { channelId: s.channelId })));
         }
     }
-    const settings = { regions: s.regions, datacenters: s.datacenters, worlds: s.worlds, kinds: s.kinds, channelId: s.channelId, roleId: s.roleId };
+    // a kind that is off saves [] for its filter (like the website)
+    const settings = {
+        regions: s.regions, datacenters: s.datacenters, worlds: s.worlds, kinds: s.kinds,
+        expansions: s.kinds.includes('S') ? s.expansions : [], fates: s.kinds.includes('FATE') ? s.fates : [],
+        channelId: s.channelId, roleId: s.roleId
+    };
     const lines = [];
     try {
         if (s.scope === 'me' || s.scope === 'both') { await hunt.saveUser(interaction.user.id, settings); lines.push(t(lang, 'hunt.saved.me')); }
@@ -290,7 +363,7 @@ async function save(interaction, lang, s) {
         console.error('❌ [HUNT] Could not save hunt settings:', err.message);
         return interaction.update({ content: t(lang, 'hunt.failed'), components: [] });
     }
-    lines.push(kindsText(lang, s.kinds) + ' · ' + areaText(lang, s));
+    lines.push(kindsText(lang, s.kinds, s.expansions, s.fates) + ' · ' + areaText(lang, s));
     if (!hunt.isAvailable()) lines.push('', t(lang, 'hunt.notAvailable'));
     sessions.delete(interaction.user.id);
     return interaction.update({ content: lines.join('\n'), components: [] });
