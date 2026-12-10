@@ -1,6 +1,6 @@
 {
  "source": "pingway.app FAQ",
- "generated": "2026-12-08",
+ "generated": "2026-12-10",
  "count": 86,
  "entries": [
   {
@@ -901,16 +901,16 @@
     "ja": "リアクションロールの仕組みは？"
    },
    "a": {
-    "en": "In server settings → Reaction Roles, pick a channel and let Pingway post a message (or paste the link of an existing message), then add emoji → role pairs. Members click an emoji to get the role, and remove the reaction to lose it. Pingway needs Manage Roles, Add Reactions and Read Message History, and its role must be above the roles it gives.",
-    "fr": "Dans paramètres du serveur → Rôles par réaction, choisis un salon et laisse Pingway publier un message (ou colle le lien d'un message existant), puis ajoute des paires emoji → rôle. Les membres cliquent sur un emoji pour obtenir le rôle, et retirent la réaction pour le perdre. Pingway a besoin de « Gérer les rôles », « Ajouter des réactions » et « Voir les anciens messages », et son rôle doit être au-dessus des rôles qu'il donne.",
-    "de": "Wähle in Servereinstellungen → Reaktionsrollen einen Kanal und lass Pingway eine Nachricht posten (oder füge den Link einer vorhandenen Nachricht ein), dann füge Emoji → Rolle-Paare hinzu. Mitglieder klicken auf ein Emoji, um die Rolle zu bekommen, und entfernen die Reaktion, um sie zu verlieren. Pingway braucht „Rollen verwalten“, „Reaktionen hinzufügen“ und „Nachrichtenverlauf anzeigen“, und seine Rolle muss über den Rollen liegen, die es vergibt.",
-    "ja": "サーバー設定 → リアクションロール でチャンネルを選び、Pingwayにメッセージを投稿させる（または既存のメッセージのリンクを貼る）と、絵文字 → ロールの組を追加できます。メンバーは絵文字をクリックするとロールがもらえ、リアクションを外すとロールが外れます。Pingwayには「ロールの管理」「リアクションの追加」「メッセージ履歴を読む」が必要で、Pingwayのロールは付与するロールより上にある必要があります。"
+    "en": "In server settings → Reaction Roles, pick a channel and let Pingway post a message (or paste the link of an existing message), then add emoji → role pairs. If Pingway posts the message, you can write what each emoji is for, and Pingway adds a line with the emoji and your text under the message. Members click an emoji to get the role, and remove the reaction to lose it. Pingway needs Manage Roles, Add Reactions and Read Message History, and its role must be above the roles it gives.",
+    "fr": "Dans paramètres du serveur → Rôles par réaction, choisis un salon et laisse Pingway publier un message (ou colle le lien d'un message existant), puis ajoute des paires emoji → rôle. Si Pingway publie le message, tu peux écrire à quoi sert chaque emoji : Pingway ajoute sous le message une ligne avec l'emoji et ton texte. Les membres cliquent sur un emoji pour obtenir le rôle, et retirent la réaction pour le perdre. Pingway a besoin de « Gérer les rôles », « Ajouter des réactions » et « Voir les anciens messages », et son rôle doit être au-dessus des rôles qu'il donne.",
+    "de": "Wähle in Servereinstellungen → Reaktionsrollen einen Kanal und lass Pingway eine Nachricht posten (oder füge den Link einer vorhandenen Nachricht ein), dann füge Emoji → Rolle-Paare hinzu. Wenn Pingway die Nachricht postet, kannst du schreiben, wofür jedes Emoji ist, und Pingway fügt unter der Nachricht eine Zeile mit dem Emoji und deinem Text hinzu. Mitglieder klicken auf ein Emoji, um die Rolle zu bekommen, und entfernen die Reaktion, um sie zu verlieren. Pingway braucht „Rollen verwalten“, „Reaktionen hinzufügen“ und „Nachrichtenverlauf anzeigen“, und seine Rolle muss über den Rollen liegen, die es vergibt.",
+    "ja": "サーバー設定 → リアクションロール でチャンネルを選び、Pingwayにメッセージを投稿させる（または既存のメッセージのリンクを貼る）と、絵文字 → ロールの組を追加できます。Pingwayが投稿するメッセージなら、各絵文字の用途を書けます。Pingwayがメッセージの下に「絵文字＋テキスト」の行を追加します。メンバーは絵文字をクリックするとロールがもらえ、リアクションを外すとロールが外れます。Pingwayには「ロールの管理」「リアクションの追加」「メッセージ履歴を読む」が必要で、Pingwayのロールは付与するロールより上にある必要があります。"
    },
    "k": {
-    "en": "reaction role roles emoji react self assign selfrole give get",
-    "fr": "role roles reaction emoji reagir attribuer obtenir",
-    "de": "reaktionsrolle reaktionsrollen emoji reaktion rolle vergeben bekommen",
-    "ja": "リアクションロール リアクション 絵文字 ロール 付与 もらう"
+    "en": "reaction role roles emoji react self assign selfrole give get text line what for",
+    "fr": "role roles reaction emoji reagir attribuer obtenir texte ligne sert",
+    "de": "reaktionsrolle reaktionsrollen emoji reaktion rolle vergeben bekommen text zeile wofür",
+    "ja": "リアクションロール リアクション 絵文字 ロール 付与 もらう テキスト 行 用途"
    },
    "link": "https://pingway.app/dashboard?tab=servers",
    "linkLabel": {
