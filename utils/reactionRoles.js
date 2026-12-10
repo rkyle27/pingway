@@ -51,6 +51,19 @@ async function ensureTable() {
 // Unicode emojis can arrive with or without the invisible "emoji style" character (U+FE0F)
 const emojiKey = e => (e && e.id) ? String(e.id) : String((e && e.name) || '').replace(/️/g, '');
 const emojiForReact = e => e.id ? (e.animated ? 'a:' : '') + e.name + ':' + e.id : e.name;
+// How an emoji shows inside message text: the character itself, or <:name:id> / <a:name:id> (animated)
+const emojiForText = e => e.id ? '<' + (e.animated ? 'a' : '') + ':' + e.name + ':' + e.id + '>' : e.name;
+
+// The text Pingway posts: the general message, then one "<emoji> <text>" line per emoji that has a text.
+// Emojis without a text add no line, so messages without any texts stay exactly as before.
+function buildText(content, pairs) {
+    const base = String(content || '');
+    const lines = (pairs || [])
+        .filter(p => p && p.emoji && typeof p.text === 'string' && p.text.trim() !== '')
+        .map(p => emojiForText(p.emoji) + ' ' + p.text.trim());
+    if (lines.length === 0) return base;
+    return base ? base + '\n\n' + lines.join('\n') : lines.join('\n');
+}
 
 function parsePairs(text) {
     try {
@@ -148,7 +161,8 @@ async function syncRow(client, guild, row, pairs, active) {
     try {
         let message = null;
         if (row.mode === 'post') {
-            const hash = crypto.createHash('sha256').update(String(row.content || '')).digest('hex');
+            const text = buildText(row.content, pairs);
+            const hash = crypto.createHash('sha256').update(text).digest('hex');
             const moved = row.message_id && row.posted_channel_id && row.posted_channel_id !== row.channel_id;
             if (moved) {
                 const old = await fetchMessage(guild, row.posted_channel_id, row.message_id);
@@ -158,7 +172,7 @@ async function syncRow(client, guild, row, pairs, active) {
             if (found && found.message) {
                 message = found.message;
                 if (row.posted_hash !== hash) {
-                    await message.edit({ content: row.content, allowedMentions: { parse: [] } });
+                    await message.edit({ content: text, allowedMentions: { parse: [] } });
                     await pool.execute('UPDATE rr_messages SET posted_hash = ? WHERE id = ?', [hash, row.id]);
                     row.posted_hash = hash;
                 }
@@ -166,7 +180,7 @@ async function syncRow(client, guild, row, pairs, active) {
                 const channel = guild.channels.cache.get(row.channel_id);
                 if (!channel || !channel.isTextBased()) return setStatus(row, 'Channel not found');
                 try {
-                    message = await channel.send({ content: row.content, allowedMentions: { parse: [] } });
+                    message = await channel.send({ content: text, allowedMentions: { parse: [] } });
                 } catch (err) {
                     return setStatus(row, 'Pingway cannot post in that channel');
                 }
@@ -253,4 +267,4 @@ function start(client) {
     setInterval(() => load(client), RELOAD_MS);
 }
 
-module.exports = { start, load, ensureTable };
+module.exports = { start, load, ensureTable, buildText };
