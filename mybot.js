@@ -122,6 +122,7 @@ client.once(Events.ClientReady, () => {
     // Hunt pings (/hunt): the hunt feed is a private module; it starts only when HUNT_USERNAME and HUNT_PASSWORD are set in .env.
     // Without it /hunt still saves settings.
     require('./utils/hunt').start(client, loadPrivate('huntFeed'));
+    require('./utils/memoryWatch').start(client); // daily 6:00 PM JST memory line; DMs the owner only over 750 MB
     // Website jobs (command_queue): checked every ~5 s, the result is written back
     require('./utils/commandQueue').start(require('./utils/db').pool, {
         triviaShare: (userId, args) => require('./utils/triviaShare').run(client, userId, args), // website Trivia Share box
