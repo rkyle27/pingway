@@ -1,6 +1,19 @@
 {
     "updates": [
         {
+            "id": "2026-12-25-ucob-sim-release",
+            "date": "2026-12-25",
+            "time": "06:05",
+            "version": "",
+            "newsId": "",
+            "title": "UCoB Sim Release",
+            "i18n": {
+                "fr": { "title": "Sortie de l'UCoB Sim" },
+                "de": { "title": "Release des UCoB Sim" },
+                "ja": { "title": "UCoB Sim リリース" }
+            }
+        },
+        {
             "id": "2026-12-08-hunt-alpha",
             "date": "2026-12-08",
             "time": "11:00",
