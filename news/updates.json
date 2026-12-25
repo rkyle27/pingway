@@ -5,7 +5,7 @@
             "date": "2026-12-25",
             "time": "06:05",
             "version": "",
-            "newsId": "",
+            "newsId": "ucob-sim-release",
             "title": "UCoB Sim Release",
             "i18n": {
                 "fr": { "title": "Sortie de l'UCoB Sim" },
