@@ -1,6 +1,32 @@
 {
     "updates": [
         {
+            "id": "2026-12-26-ucob-sim-v2",
+            "date": "2026-12-26",
+            "time": "18:10",
+            "version": "",
+            "newsId": "",
+            "title": "UCoB Sim v2",
+            "i18n": {
+                "fr": { "title": "UCoB Sim v2" },
+                "de": { "title": "UCoB Sim v2" },
+                "ja": { "title": "UCoB Sim v2" }
+            }
+        },
+        {
+            "id": "2026-12-26-tea-sim-release",
+            "date": "2026-12-26",
+            "time": "18:10",
+            "version": "",
+            "newsId": "",
+            "title": "TEA Sim Release",
+            "i18n": {
+                "fr": { "title": "Sortie de la TEA Sim" },
+                "de": { "title": "Release des TEA Sim" },
+                "ja": { "title": "TEA Sim リリース" }
+            }
+        },
+        {
             "id": "2026-12-25-ucob-sim-release",
             "date": "2026-12-25",
             "time": "06:05",
