@@ -79,6 +79,9 @@ Newer features (Retainer Watch, Supporter Perks, Pingway Trivia, Honeypot, Ticke
 ### AI Assistant (server admins)
 - One AI channel per server. Only that setting is stored (see section 3a for how AI is used).
 
+### Pingway Tools (game plugin)
+- If you link the Pingway Tools plugin, it sends Pingway your duty pops and the tells you receive (sender, world and text), so Pingway can DM them to you. Pingway does not save them. You can unlink it at any time.
+
 ### Bot status
 - The bot saves a heartbeat (the time, and whether maintenance is on) so the website can show its status pill. No personal data.
 
