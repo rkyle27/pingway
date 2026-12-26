@@ -1,6 +1,6 @@
 # Privacy Policy for Pingway
 
-**Effective date: November 4, 2026** (replaces the version of November 1, 2026)
+**Effective date: December 27, 2026** (replaces the version of November 4, 2026)
 
 This policy explains what the Pingway Discord bot and the Pingway website (https://pingway.app) collect, why, who it is shared with, and how to delete it. Pingway is a personal fan project run by one developer (River Zola) in Japan.
 
@@ -117,6 +117,7 @@ We may also disclose data if required by law.
 ## 4. The website
 - **Login with Discord** asks Discord for your username, avatar, and the list of servers you are in (with your permissions), so it can show the servers you can manage. **Your server list is not saved.**
 - After login, the site keeps one **encrypted, secure cookie** for up to 7 days so you stay logged in. Logging out deletes it and cancels the login with Discord.
+- On the Sim page, **Cloudflare Turnstile** checks that you are human. For this, Cloudflare receives technical data from your browser and your IP address ([Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - Your **light/dark theme choice** is saved only in your own browser.
 - No analytics, tracking or advertising cookies are used.
 
