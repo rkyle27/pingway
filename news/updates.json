@@ -1,6 +1,19 @@
 {
     "updates": [
         {
+            "id": "2026-12-27-six-sims",
+            "date": "2026-12-27",
+            "time": "18:11",
+            "version": "",
+            "newsId": "new-sims-savage-extreme",
+            "title": "New Sims: M9S, M10S, M11S, M12S, EX6 and EX7",
+            "i18n": {
+                "fr": { "title": "Nouveaux sims : M9S, M10S, M11S, M12S, EX6 et EX7" },
+                "de": { "title": "Neue Sims: M9S, M10S, M11S, M12S, EX6 und EX7" },
+                "ja": { "title": "新しいSim：M9S、M10S、M11S、M12S、EX6、EX7" }
+            }
+        },
+        {
             "id": "2026-12-26-ucob-sim-v2",
             "date": "2026-12-26",
             "time": "18:10",
