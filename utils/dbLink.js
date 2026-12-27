@@ -144,12 +144,14 @@ function errorOf(err) {
 }
 
 /**
- * The receiver. opts: { secret, pool, log?, now? } -> http.Server (not listening yet).
+ * The receiver. opts: { secret, pool, log?, now?, jobs? } -> http.Server (not listening yet).
  * pool: a mysql2/promise pool (execute, query, getConnection).
+ * jobs: (12/27) owner: what the website asks the bot to do itself, { operation: async payload => answer } (Pingway Tools DMs).
  */
 function createServer(opts) {
     const keys = deriveKeys(opts.secret);
     const pool = opts.pool;
+    const jobs = opts.jobs || {};
     const log = opts.log || (msg => console.log(msg));
     const now = opts.now || (() => Date.now());
 
@@ -210,6 +212,7 @@ function createServer(opts) {
     async function run(p) {
         if (!p || typeof p !== 'object') return { error: { message: 'Bad request.' } };
         const op = p.op;
+        if (typeof op === 'string' && Object.hasOwn(jobs, op)) return jobs[op](p);
         if (op === 'release') {
             const l = typeof p.conn === 'string' ? leases.get(p.conn) : null;
             if (l) { leases.delete(p.conn); clearTimeout(l.timer); try { l.conn.release(); } catch (e) { /* gone */ } }
@@ -299,7 +302,7 @@ function createServer(opts) {
 }
 
 /** From mybot.js: starts only when DBLINK_PORT and DBLINK_SECRET are set. */
-function start() {
+function start(jobs) {
     const port = process.env.DBLINK_PORT, secret = process.env.DBLINK_SECRET;
     if (!port || !secret) return null;
     const p = Number(port);
@@ -307,7 +310,7 @@ function start() {
     let server;
     try {
         deriveKeys(secret); // refuse a short secret before touching the database
-        server = createServer({ secret, pool: require('./db').pool });
+        server = createServer({ secret, pool: require('./db').pool, jobs });
     } catch (err) {
         console.error('❌ [DB LINK] Not started: ' + err.message);
         return null;

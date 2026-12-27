@@ -102,7 +102,9 @@ client.on(Events.MessageCreate, async (message) => {
 });
 
 // --- Website database line (encrypted): only starts when DBLINK_PORT and DBLINK_SECRET are set in .env ---
-require('./utils/dbLink').start();
+require('./utils/dbLink').start({
+    tools_dm: p => require('./utils/toolsDm').run(p) // (12/27) owner: Pingway Tools DMs (duty pop, tells, test) are built and sent by the bot
+});
 
 // --- Background Services ---
 client.once(Events.ClientReady, () => {
