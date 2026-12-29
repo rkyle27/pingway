@@ -1,6 +1,19 @@
 {
     "updates": [
         {
+            "id": "2026-12-30-pingway-tools",
+            "date": "2026-12-30",
+            "time": "03:00",
+            "version": "",
+            "newsId": "pingway-tools",
+            "title": "Pingway Tools Release",
+            "i18n": {
+                "fr": { "title": "Sortie de Pingway Tools" },
+                "de": { "title": "Release von Pingway Tools" },
+                "ja": { "title": "Pingway Tools リリース" }
+            }
+        },
+        {
             "id": "2026-12-27-six-sims",
             "date": "2026-12-27",
             "time": "18:11",
