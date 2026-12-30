@@ -46,12 +46,6 @@
             "version": "",
             "newsId": "",
             "title": "TEA Sim Release",
-            "links": {
-                "TEA Sim Release": "https://pingway.app/sim?fight=tea",
-                "Sortie de la TEA Sim": "https://pingway.app/sim?fight=tea",
-                "Release des TEA Sim": "https://pingway.app/sim?fight=tea",
-                "TEA Sim リリース": "https://pingway.app/sim?fight=tea"
-            },
             "i18n": {
                 "fr": { "title": "Sortie de la TEA Sim" },
                 "de": { "title": "Release des TEA Sim" },
