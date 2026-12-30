@@ -1,6 +1,19 @@
 {
     "updates": [
         {
+            "id": "2026-12-30-seven-sims",
+            "date": "2026-12-30",
+            "time": "13:00",
+            "version": "",
+            "newsId": "",
+            "title": "New Sims: UWU, DSR, TOP, FRU, DMU, EX4 and EX5",
+            "i18n": {
+                "fr": { "title": "Nouveaux sims : UWU, DSR, TOP, FRU, DMU, EX4 et EX5" },
+                "de": { "title": "Neue Sims: UWU, DSR, TOP, FRU, DMU, EX4 und EX5" },
+                "ja": { "title": "新しいSim：UWU、DSR、TOP、FRU、DMU、EX4、EX5" }
+            }
+        },
+        {
             "id": "2026-12-30-pingway-tools",
             "date": "2026-12-30",
             "time": "03:00",
@@ -27,25 +40,18 @@
             }
         },
         {
-            "id": "2026-12-26-ucob-sim-v2",
-            "date": "2026-12-26",
-            "time": "18:10",
-            "version": "",
-            "newsId": "",
-            "title": "UCoB Sim v2",
-            "i18n": {
-                "fr": { "title": "UCoB Sim v2" },
-                "de": { "title": "UCoB Sim v2" },
-                "ja": { "title": "UCoB Sim v2" }
-            }
-        },
-        {
             "id": "2026-12-26-tea-sim-release",
             "date": "2026-12-26",
             "time": "18:10",
             "version": "",
             "newsId": "",
             "title": "TEA Sim Release",
+            "links": {
+                "TEA Sim Release": "https://pingway.app/sim?fight=tea",
+                "Sortie de la TEA Sim": "https://pingway.app/sim?fight=tea",
+                "Release des TEA Sim": "https://pingway.app/sim?fight=tea",
+                "TEA Sim リリース": "https://pingway.app/sim?fight=tea"
+            },
             "i18n": {
                 "fr": { "title": "Sortie de la TEA Sim" },
                 "de": { "title": "Release des TEA Sim" },
